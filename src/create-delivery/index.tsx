@@ -23,9 +23,7 @@ import BestDeliveryOption from "./components/BestDeliveryOption";
 import BookingDelivery, { BookingDeliveryHeader } from "./components/BookingDelivery";
 import ConsentStep, { validateConsentStep } from "./components/ConsentStep";
 import CreateDeliveryFlowPageHeader from "./components/CreateDeliveryFlowPageHeader";
-import DeliveryConfirmed, {
-  DeliveryConfirmedHeader,
-} from "./components/DeliveryConfirmed";
+import DeliveryConfirmed from "./components/DeliveryConfirmed";
 import DeliveryProgress from "./components/DeliveryProgress";
 import FindingDelivery from "./components/FindingDelivery";
 import FindingDeliverySummaryCard from "./components/FindingDeliverySummaryCard";
@@ -443,9 +441,17 @@ export default function CreateDelivery() {
           deliveryId: createdDeliveryId,
           deliveryReference: confirmed.deliveryReference,
           recommendation,
+          confirmationState: confirmed.confirmationState,
+          customerMessage: confirmed.customerMessage,
+          assignedCourierName: confirmed.assignedCourierName,
+          awbCode: confirmed.awbCode,
         };
         setBooking(result);
-        router.push(deliveryTrackingPath(createdDeliveryId));
+        if (confirmed.confirmationState === "CONFIRMED") {
+          router.push(deliveryTrackingPath(createdDeliveryId));
+        } else {
+          setStep("confirmed");
+        }
         return result;
       } catch (err) {
         throw err instanceof ApiError
@@ -679,7 +685,6 @@ export default function CreateDelivery() {
         )}
         {step === "confirmed" && booking && (
           <div className="mt-6 space-y-5 lg:mt-8">
-            <DeliveryConfirmedHeader />
             <DeliveryConfirmed booking={booking} formData={data} />
           </div>
         )}

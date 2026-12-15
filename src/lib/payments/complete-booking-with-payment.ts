@@ -1,4 +1,5 @@
 import { confirmDelivery } from "@/api/deliveries";
+import type { CustomerBookingConfirmationState } from "@/api/deliveries/delivery.types";
 import { createPaymentForDelivery } from "@/api/payments";
 import { ApiError } from "@/api/errors";
 import { isCashfreeCheckoutEnabled } from "@/config/payment-env";
@@ -10,12 +11,22 @@ import { waitForPaymentPaid } from "./wait-for-paid";
 export type BookingPaymentPhase =
   "creating_payment" | "opening_checkout" | "awaiting_payment" | "confirming_booking";
 
+export type CompleteBookingResult = {
+  deliveryReference?: string;
+  deliveryStatus?: string;
+  confirmationState: CustomerBookingConfirmationState;
+  customerMessage: string | null;
+  assignedCourierName: string | null;
+  awbCode: string | null;
+  bookingStatus: string;
+};
+
 export async function completeBookingWithPayment(input: {
   deliveryId: string;
   onPhase?: (phase: BookingPaymentPhase) => void;
   paymentIdempotencyKey?: string;
   confirmIdempotencyKey?: string;
-}): Promise<{ deliveryReference?: string }> {
+}): Promise<CompleteBookingResult> {
   const paymentKey = input.paymentIdempotencyKey ?? crypto.randomUUID();
   const confirmKey = input.confirmIdempotencyKey ?? crypto.randomUUID();
 
@@ -41,5 +52,22 @@ export async function completeBookingWithPayment(input: {
 
   input.onPhase?.("confirming_booking");
   const confirmed = await confirmDelivery(input.deliveryId, confirmKey);
-  return { deliveryReference: confirmed.data.delivery.reference };
+  const booking = confirmed.data.booking;
+  const confirmationState: CustomerBookingConfirmationState =
+    booking.confirmationState ??
+    (booking.status === "BOOKED"
+      ? "CONFIRMED"
+      : booking.status === "HOLD"
+        ? "UNDER_REVIEW"
+        : "CONFIRMING");
+
+  return {
+    deliveryReference: confirmed.data.delivery.reference,
+    deliveryStatus: confirmed.data.delivery.status,
+    confirmationState,
+    customerMessage: booking.customerMessage ?? null,
+    assignedCourierName: booking.assignedCourierName ?? null,
+    awbCode: booking.awbCode ?? null,
+    bookingStatus: booking.status,
+  };
 }

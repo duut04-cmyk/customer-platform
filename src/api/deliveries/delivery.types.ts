@@ -177,6 +177,9 @@ export type CustomerOrchestrationResultDto = {
   };
 };
 
+export type CustomerBookingConfirmationState =
+  "CONFIRMED" | "CONFIRMING" | "UNDER_REVIEW";
+
 export type CustomerBookingDto = {
   id: string;
   providerCode: string;
@@ -191,6 +194,10 @@ export type CustomerBookingDto = {
     gstAmount?: number;
   };
   bookedAt: string | null;
+  confirmationState?: CustomerBookingConfirmationState;
+  customerMessage?: string | null;
+  assignedCourierName?: string | null;
+  awbCode?: string | null;
 };
 
 export type ConfirmDeliveryResultDto = {
