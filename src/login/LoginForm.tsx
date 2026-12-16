@@ -12,6 +12,7 @@ import GoogleButton from "@/auth/components/GoogleButton";
 import { LoadingSpinner } from "@/auth/components/icons";
 import PasswordInput from "@/auth/components/PasswordInput";
 import { establishCustomerSession } from "@/auth/establishSession";
+import { sanitizeInternalRedirect } from "@/lib/security/redirects";
 import Button from "@/common/components/Button";
 import Input from "@/common/components/Input";
 
@@ -67,7 +68,7 @@ export default function LoginForm({
       const response = await login({ email, password });
       establishCustomerSession(response.data, response.data.user);
       onAuthSuccess?.();
-      router.replace(redirectTo);
+      router.replace(sanitizeInternalRedirect(redirectTo, "/dashboard"));
       toast.success("Signed in successfully.");
     } catch (cause) {
       toast.error(getAuthErrorMessage(cause, "Unable to sign in."));

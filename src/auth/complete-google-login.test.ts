@@ -62,4 +62,28 @@ describe("completeGoogleLogin", () => {
     expect(onAuthSuccess).toHaveBeenCalled();
     expect(router.replace).toHaveBeenCalledWith("/dashboard");
   });
+
+  it("rejects external redirect targets after Google login", async () => {
+    const router = { push: vi.fn(), replace: vi.fn() };
+    googleLoginMock.mockResolvedValue({
+      data: {
+        accessToken: "access-token",
+        refreshToken: "refresh-token",
+        user: {
+          id: "user-1",
+          name: "Jane Doe",
+          email: "jane@example.com",
+          role: "CUSTOMER",
+        },
+      },
+    });
+
+    await completeGoogleLogin(
+      "google-id-token",
+      router,
+      "https://evil.example/phish",
+    );
+
+    expect(router.replace).toHaveBeenCalledWith("/dashboard");
+  });
 });

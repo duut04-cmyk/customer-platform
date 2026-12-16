@@ -7,6 +7,7 @@ import {
   type AllowedPackagePhotoMimeType,
 } from "@/server/object-storage/constants";
 import { formatPackagePhotoUploadError } from "@/server/object-storage/format-package-photo-upload-error";
+import { detectImageMimeType } from "@/server/object-storage/image-magic-bytes";
 import { putPackagePhotoToR2 } from "@/server/object-storage/put-package-photo";
 import { isR2Configured } from "@/server/object-storage/r2-env";
 
@@ -85,7 +86,7 @@ export async function POST(request: Request) {
     );
   }
 
-  const mimeType = normalizeMimeType(fileEntry.type || "image/jpeg");
+  const mimeType = normalizeMimeType(fileEntry.type);
   if (!mimeType) {
     return NextResponse.json(
       {
@@ -113,6 +114,44 @@ export async function POST(request: Request) {
   }
 
   const buffer = new Uint8Array(await fileEntry.arrayBuffer());
+  if (buffer.byteLength <= 0 || buffer.byteLength > PACKAGE_PHOTO_MAX_BYTES) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Each package photo must be at most 5MB.",
+        },
+      },
+      { status: 400 },
+    );
+  }
+
+  const detectedMimeType = detectImageMimeType(buffer);
+  if (!detectedMimeType) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Unsupported or corrupted photo file. Use JPG, PNG, or WebP.",
+        },
+      },
+      { status: 400 },
+    );
+  }
+  if (detectedMimeType !== mimeType) {
+    return NextResponse.json(
+      {
+        success: false,
+        error: {
+          code: "VALIDATION_ERROR",
+          message: "Photo content does not match the declared file type.",
+        },
+      },
+      { status: 400 },
+    );
+  }
 
   try {
     const data = await putPackagePhotoToR2({

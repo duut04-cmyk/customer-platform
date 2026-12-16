@@ -11,6 +11,7 @@ import { LoadingSpinner } from "@/auth/components/icons";
 import PasswordInput from "@/auth/components/PasswordInput";
 import VerifyEmailOtpForm from "@/auth/components/VerifyEmailOtpForm";
 import { establishCustomerSession } from "@/auth/establishSession";
+import { sanitizeInternalRedirect } from "@/lib/security/redirects";
 import { mapE164ToSplitPhoneFields } from "@/auth/phone-mapper";
 import { validatePassword } from "@/auth/passwordPolicy";
 import Button from "@/common/components/Button";
@@ -121,7 +122,7 @@ export default function SignupForm({
             establishCustomerSession(response.data, response.data.user);
             setSignupPassword("");
             onAuthSuccess?.();
-            router.replace(redirectTo);
+            router.replace(sanitizeInternalRedirect(redirectTo, "/dashboard"));
             toast.success("Welcome! Your account is ready.");
           } catch (cause) {
             setSignupPassword("");
