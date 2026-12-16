@@ -56,6 +56,43 @@ describe("waitForPaymentPaid", () => {
     expect(paid.status).toBe("PAID");
   });
 
+  it("aborts promptly while waiting between polls", async () => {
+    vi.mocked(getPaymentForDelivery).mockResolvedValue({
+      success: true,
+      data: {
+        payment: {
+          id: "p1",
+          deliveryId: "d1",
+          amount: 10,
+          currency: "INR",
+          status: "PENDING",
+          gateway: "CASHFREE",
+          gatewayOrderId: "o1",
+          paymentSessionId: "s1",
+          paidAt: null,
+          refundedAmount: 0,
+          latestAttempt: null,
+        },
+      },
+    });
+    const controller = new AbortController();
+    const pending = waitForPaymentPaid("d1", {
+      intervalMs: 10_000,
+      timeoutMs: 60_000,
+      signal: controller.signal,
+    });
+    await Promise.resolve();
+    controller.abort();
+
+    await expect(pending).rejects.toMatchObject({
+      code: "PAYMENT_VERIFICATION_ABORTED",
+      status: 0,
+    });
+    expect(vi.mocked(getPaymentForDelivery)).toHaveBeenCalledWith("d1", {
+      signal: controller.signal,
+    });
+  });
+
   it("throws on FAILED status", async () => {
     vi.mocked(getPaymentForDelivery).mockResolvedValue({
       success: true,

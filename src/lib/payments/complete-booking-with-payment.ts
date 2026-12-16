@@ -3,6 +3,7 @@ import type { CustomerBookingConfirmationState } from "@/api/deliveries/delivery
 import { createPaymentForDelivery } from "@/api/payments";
 import { ApiError } from "@/api/errors";
 import { isCashfreeCheckoutEnabled } from "@/config/payment-env";
+import { bookingOperationIdempotencyKeys } from "./booking-idempotency";
 import { rememberCheckoutDeliveryId } from "./checkout-delivery-id";
 import { openCashfreeCheckout } from "./open-cashfree-checkout";
 import { requiresCashfreeCheckout } from "./payment-checkout";
@@ -26,12 +27,18 @@ export async function completeBookingWithPayment(input: {
   onPhase?: (phase: BookingPaymentPhase) => void;
   paymentIdempotencyKey?: string;
   confirmIdempotencyKey?: string;
+  signal?: AbortSignal;
 }): Promise<CompleteBookingResult> {
-  const paymentKey = input.paymentIdempotencyKey ?? crypto.randomUUID();
-  const confirmKey = input.confirmIdempotencyKey ?? crypto.randomUUID();
+  const stableKeys = bookingOperationIdempotencyKeys(input.deliveryId);
+  const paymentKey = input.paymentIdempotencyKey ?? stableKeys.paymentIdempotencyKey;
+  const confirmKey = input.confirmIdempotencyKey ?? stableKeys.confirmIdempotencyKey;
 
   input.onPhase?.("creating_payment");
-  const paymentResponse = await createPaymentForDelivery(input.deliveryId, paymentKey);
+  const paymentResponse = input.signal
+    ? await createPaymentForDelivery(input.deliveryId, paymentKey, {
+        signal: input.signal,
+      })
+    : await createPaymentForDelivery(input.deliveryId, paymentKey);
   const payment = paymentResponse.data.payment;
 
   if (requiresCashfreeCheckout(payment)) {
@@ -39,7 +46,10 @@ export async function completeBookingWithPayment(input: {
     input.onPhase?.("opening_checkout");
     await openCashfreeCheckout(payment.paymentSessionId!);
     input.onPhase?.("awaiting_payment");
-    await waitForPaymentPaid(input.deliveryId);
+    await waitForPaymentPaid(
+      input.deliveryId,
+      input.signal ? { signal: input.signal } : undefined,
+    );
   } else if (payment.gateway === "CASHFREE" && payment.status !== "PAID") {
     if (isCashfreeCheckoutEnabled() && !payment.paymentSessionId) {
       throw new ApiError({
@@ -51,7 +61,9 @@ export async function completeBookingWithPayment(input: {
   }
 
   input.onPhase?.("confirming_booking");
-  const confirmed = await confirmDelivery(input.deliveryId, confirmKey);
+  const confirmed = input.signal
+    ? await confirmDelivery(input.deliveryId, confirmKey, { signal: input.signal })
+    : await confirmDelivery(input.deliveryId, confirmKey);
   const booking = confirmed.data.booking;
   const confirmationState: CustomerBookingConfirmationState =
     booking.confirmationState ??

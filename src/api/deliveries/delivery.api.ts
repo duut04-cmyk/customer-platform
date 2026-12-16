@@ -38,7 +38,10 @@ export async function createDelivery(
   );
 }
 
-export async function listDeliveries(query: ListDeliveriesQuery = {}) {
+export async function listDeliveries(
+  query: ListDeliveriesQuery = {},
+  options?: { signal?: AbortSignal },
+) {
   const params = new URLSearchParams();
   if (query.page != null) params.set("page", String(query.page));
   if (query.limit != null) params.set("limit", String(query.limit));
@@ -48,16 +51,26 @@ export async function listDeliveries(query: ListDeliveriesQuery = {}) {
   if (query.reference) params.set("reference", query.reference);
   const qs = params.toString();
   const path = qs ? `${DELIVERY_ENDPOINTS.list}?${qs}` : DELIVERY_ENDPOINTS.list;
-  return apiClient.get<ApiSuccess<PaginatedDeliveriesDto>>(path);
+  return apiClient.get<ApiSuccess<PaginatedDeliveriesDto>>(
+    path,
+    options?.signal ? { signal: options.signal } : undefined,
+  );
 }
 
-export async function getDelivery(id: string) {
-  return apiClient.get<ApiSuccess<DeliveryDetailDto>>(DELIVERY_ENDPOINTS.byId(id));
+export async function getDelivery(id: string, options?: { signal?: AbortSignal }) {
+  return apiClient.get<ApiSuccess<DeliveryDetailDto>>(
+    DELIVERY_ENDPOINTS.byId(id),
+    options?.signal ? { signal: options.signal } : undefined,
+  );
 }
 
-export async function getDeliveryHistory(id: string) {
+export async function getDeliveryHistory(
+  id: string,
+  options?: { signal?: AbortSignal },
+) {
   return apiClient.get<ApiSuccess<DeliveryHistoryDetail>>(
     DELIVERY_ENDPOINTS.history(id),
+    options?.signal ? { signal: options.signal } : undefined,
   );
 }
 
@@ -75,6 +88,7 @@ function isOrchestrationTransportError(error: unknown): boolean {
   return (
     error instanceof ApiError &&
     (error.code === "NETWORK_ERROR" ||
+      error.code === "REQUEST_TIMEOUT" ||
       error.code === "REQUEST_ABORTED" ||
       error.status === 0)
   );
@@ -220,11 +234,18 @@ export async function orchestrateWithRecovery(
   }
 }
 
-export async function confirmDelivery(id: string, idempotencyKey?: string) {
+export async function confirmDelivery(
+  id: string,
+  idempotencyKey?: string,
+  options?: { signal?: AbortSignal },
+) {
   return apiClient.post<ApiSuccess<ConfirmDeliveryResultDto>>(
     DELIVERY_ENDPOINTS.confirm(id),
     {},
-    idempotencyKey ? { headers: idempotencyHeaders(idempotencyKey) } : undefined,
+    {
+      ...(idempotencyKey ? { headers: idempotencyHeaders(idempotencyKey) } : {}),
+      ...(options?.signal ? { signal: options.signal } : {}),
+    },
   );
 }
 
@@ -237,20 +258,27 @@ export async function getBooking(id: string) {
   >(DELIVERY_ENDPOINTS.booking(id));
 }
 
-export async function getDriver(id: string) {
+export async function getDriver(id: string, options?: { signal?: AbortSignal }) {
   return apiClient.get<ApiSuccess<CustomerDriverResponse>>(
     DELIVERY_ENDPOINTS.driver(id),
+    options?.signal ? { signal: options.signal } : undefined,
   );
 }
 
-export async function getTracking(id: string) {
+export async function getTracking(
+  id: string,
+  options?: { signal?: AbortSignal },
+) {
   return apiClient.get<
     ApiSuccess<{
       deliveryId: string;
       status: string;
       tracking: TrackingPointDto | null;
     }>
-  >(DELIVERY_ENDPOINTS.tracking(id));
+  >(
+    DELIVERY_ENDPOINTS.tracking(id),
+    options?.signal ? { signal: options.signal } : undefined,
+  );
 }
 
 export async function submitDeliveryExperience(

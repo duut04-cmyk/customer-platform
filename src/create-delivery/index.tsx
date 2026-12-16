@@ -43,6 +43,7 @@ import {
   parseCreateDeliverySearchParams,
   type CreateDeliveryUrlPhase,
 } from "./create-delivery-url";
+import { shouldAutoConfirmBooking } from "./booking-confirm-policy";
 import { restoreCreateDeliverySession } from "./restore-create-delivery-session";
 import {
   hasComplianceConsent,
@@ -102,6 +103,8 @@ export default function CreateDelivery() {
     null,
   );
   const [booking, setBooking] = useState<BookingResult | null>(null);
+  /** Restored/resumed sessions must never auto-confirm a booking. */
+  const [resumedFromUrl, setResumedFromUrl] = useState(false);
   const [createdDeliveryId, setCreatedDeliveryId] = useState<string | null>(null);
   const [orchestrationError, setOrchestrationError] = useState<string | null>(null);
   const [findingPhase, setFindingPhase] = useState<
@@ -165,6 +168,7 @@ export default function CreateDelivery() {
             setCreatedDeliveryId(restored.deliveryId);
             setRecommendation(restored.recommendation);
             setBooking(restored.booking);
+            setResumedFromUrl(true);
             setStep(restored.step);
             if (
               restored.step === "best_option" ||
@@ -397,6 +401,7 @@ export default function CreateDelivery() {
     setRecommendation(null);
     setBooking(null);
     setCreatedDeliveryId(null);
+    setResumedFromUrl(false);
     setOrchestrationError(null);
     setFindingPhase(null);
     pendingRecommendationRef.current = null;
@@ -421,6 +426,7 @@ export default function CreateDelivery() {
   }, []);
 
   const handleBookDelivery = () => {
+    setResumedFromUrl(false);
     setStep("booking");
     if (createdDeliveryId) {
       syncCreateDeliveryUrl({ deliveryId: createdDeliveryId, phase: "booking" });
@@ -430,12 +436,14 @@ export default function CreateDelivery() {
   const handleBookingComplete = useCallback(
     async (
       onPhase?: (phase: BookingPaymentPhase) => void,
+      options?: { signal?: AbortSignal },
     ): Promise<BookingResult | null> => {
       if (!recommendation || !createdDeliveryId) return null;
       try {
         const confirmed = await completeBookingWithPayment({
           deliveryId: createdDeliveryId,
           onPhase,
+          signal: options?.signal,
         });
         const result: BookingResult = {
           deliveryId: createdDeliveryId,
@@ -471,6 +479,7 @@ export default function CreateDelivery() {
     findingRunPromisesRef.current.clear();
     setFindingSession(null);
     setCreatedDeliveryId(null);
+    setResumedFromUrl(false);
     syncCreateDeliveryUrl({});
     setStep("review");
   };
@@ -680,6 +689,7 @@ export default function CreateDelivery() {
               recommendation={recommendation}
               formData={data}
               onConfirm={handleBookingComplete}
+              autoConfirm={shouldAutoConfirmBooking({ restoredFromUrl: resumedFromUrl })}
             />
           </div>
         )}

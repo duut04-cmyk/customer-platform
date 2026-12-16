@@ -10,14 +10,24 @@ function idempotencyHeaders(key: string): Record<string, string> {
 export async function createPaymentForDelivery(
   deliveryId: string,
   idempotencyKey?: string,
+  options?: { signal?: AbortSignal },
 ) {
   return apiClient.post<PaymentCreateResponse>(
     PAYMENT_ENDPOINTS.forDelivery(deliveryId),
     {},
-    idempotencyKey ? { headers: idempotencyHeaders(idempotencyKey) } : undefined,
+    {
+      ...(idempotencyKey ? { headers: idempotencyHeaders(idempotencyKey) } : {}),
+      ...(options?.signal ? { signal: options.signal } : {}),
+    },
   );
 }
 
-export async function getPaymentForDelivery(deliveryId: string) {
-  return apiClient.get<PaymentGetResponse>(PAYMENT_ENDPOINTS.forDelivery(deliveryId));
+export async function getPaymentForDelivery(
+  deliveryId: string,
+  options?: { signal?: AbortSignal },
+) {
+  return apiClient.get<PaymentGetResponse>(
+    PAYMENT_ENDPOINTS.forDelivery(deliveryId),
+    options?.signal ? { signal: options.signal } : undefined,
+  );
 }

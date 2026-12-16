@@ -21,6 +21,7 @@ type RequestContext = ApiClientRequestOptions & {
 };
 
 const DEFAULT_TIMEOUT_MS = 30_000;
+const REFRESH_TIMEOUT_MS = 15_000;
 
 let accessTokenGetter: (() => string | null) | null = null;
 
@@ -32,7 +33,14 @@ type SessionRefreshCallbacks = {
 };
 
 let sessionCallbacks: SessionRefreshCallbacks | null = null;
-let refreshInFlight: Promise<boolean> | null = null;
+let refreshInFlight: Promise<RefreshAccessTokenOutcome> | null = null;
+
+export type RefreshAccessTokenOutcome =
+  | "refreshed"
+  | "invalid"
+  | "unavailable";
+
+const REFRESH_INVALID_STATUSES = new Set([400, 401, 403, 404, 422]);
 
 /** Register a getter for the short-lived access token (in-memory session layer). */
 export function setAccessTokenGetter(getter: (() => string | null) | null) {
@@ -97,16 +105,25 @@ function handleAuthFailure() {
   sessionCallbacks?.onAuthFailure();
 }
 
-async function refreshAccessTokenOnce(): Promise<boolean> {
+function invalidRefreshOutcome(): RefreshAccessTokenOutcome {
+  handleAuthFailure();
+  return "invalid";
+}
+
+async function refreshAccessTokenOnce(): Promise<RefreshAccessTokenOutcome> {
   if (!sessionCallbacks) {
-    return false;
+    return "invalid";
   }
 
   const refreshToken = sessionCallbacks.getRefreshToken();
   if (!refreshToken) {
-    handleAuthFailure();
-    return false;
+    return invalidRefreshOutcome();
   }
+
+  const timeoutController = new AbortController();
+  const timeoutId = setTimeout(() => {
+    timeoutController.abort(new DOMException("Request timed out.", "TimeoutError"));
+  }, REFRESH_TIMEOUT_MS);
 
   let response: Response;
   try {
@@ -118,29 +135,57 @@ async function refreshAccessTokenOnce(): Promise<boolean> {
       },
       body: JSON.stringify({ refreshToken }),
       credentials: "include",
+      signal: timeoutController.signal,
     });
   } catch {
-    handleAuthFailure();
-    return false;
+    // Network, DNS, timeout, or cancellation: token validity is unknown, so
+    // preserve the existing session instead of forcing a logout.
+    return "unavailable";
+  } finally {
+    clearTimeout(timeoutId);
   }
-
-  const parsedBody = await parseResponseBody(response);
 
   if (!response.ok) {
-    handleAuthFailure();
-    return false;
+    // Definitive rejection clears the session. Rate limits and 5xx/upstream
+    // failures are transient and must preserve existing tokens.
+    return REFRESH_INVALID_STATUSES.has(response.status)
+      ? invalidRefreshOutcome()
+      : "unavailable";
   }
 
-  const data = parsedBody as {
-    data?: { accessToken?: string; refreshToken?: string };
-  };
+  let parsedBody: unknown;
+  try {
+    parsedBody = await parseResponseBody(response);
+  } catch {
+    // Unreadable upstream success response: token validity cannot be
+    // established, so keep the session for a later independent attempt.
+    return "unavailable";
+  }
 
-  const accessToken = data.data?.accessToken;
-  const nextRefreshToken = data.data?.refreshToken;
+  const parsed =
+    parsedBody && typeof parsedBody === "object"
+      ? (parsedBody as {
+          success?: unknown;
+          data?: { accessToken?: unknown; refreshToken?: unknown };
+        })
+      : null;
 
-  if (!accessToken || !nextRefreshToken) {
-    handleAuthFailure();
-    return false;
+  if (parsed?.success === false) {
+    return invalidRefreshOutcome();
+  }
+
+  const accessToken = parsed?.data?.accessToken;
+  const nextRefreshToken = parsed?.data?.refreshToken;
+
+  if (
+    typeof accessToken !== "string" ||
+    accessToken.length === 0 ||
+    typeof nextRefreshToken !== "string" ||
+    nextRefreshToken.length === 0
+  ) {
+    // A 2xx response violating the expected token contract is not a transient
+    // transport failure; treat it as an invalid authentication response.
+    return invalidRefreshOutcome();
   }
 
   sessionCallbacks.setSessionTokens({
@@ -148,16 +193,53 @@ async function refreshAccessTokenOnce(): Promise<boolean> {
     refreshToken: nextRefreshToken,
   });
 
-  return true;
+  return "refreshed";
 }
 
-function singleFlightRefresh(): Promise<boolean> {
+/** Single-flight token refresh shared by apiClient and same-origin BFF calls. */
+export function refreshAccessTokenSingleFlight(): Promise<RefreshAccessTokenOutcome> {
   if (!refreshInFlight) {
-    refreshInFlight = refreshAccessTokenOnce().finally(() => {
-      refreshInFlight = null;
-    });
+    refreshInFlight = refreshAccessTokenOnce()
+      .catch((): RefreshAccessTokenOutcome => "unavailable")
+      .finally(() => {
+        refreshInFlight = null;
+      });
   }
   return refreshInFlight;
+}
+
+function isErrorWithName(error: unknown, names: string[]): boolean {
+  return (
+    typeof error === "object" &&
+    error !== null &&
+    "name" in error &&
+    names.includes(String((error as { name?: unknown }).name))
+  );
+}
+
+function classifyFetchFailure(
+  error: unknown,
+  input: { timedOut: boolean; callerAborted: boolean },
+): ApiError {
+  if (input.timedOut || isErrorWithName(error, ["TimeoutError"])) {
+    return new ApiError({
+      status: 0,
+      message: "Request timed out.",
+      code: "REQUEST_TIMEOUT",
+    });
+  }
+  if (input.callerAborted || isErrorWithName(error, ["AbortError"])) {
+    return new ApiError({
+      status: 0,
+      message: "Request was cancelled.",
+      code: "REQUEST_ABORTED",
+    });
+  }
+  return new ApiError({
+    status: 0,
+    message: "Network request failed.",
+    code: "NETWORK_ERROR",
+  });
 }
 
 async function request<T>(context: RequestContext): Promise<T> {
@@ -202,20 +284,9 @@ async function request<T>(context: RequestContext): Promise<T> {
       signal,
     });
   } catch (error) {
-    if (error instanceof DOMException && error.name === "AbortError") {
-      throw new ApiError({
-        status: 0,
-        message:
-          error.message === "Request timed out."
-            ? "Request timed out."
-            : "Request was cancelled.",
-        code: "REQUEST_ABORTED",
-      });
-    }
-    throw new ApiError({
-      status: 0,
-      message: "Network request failed.",
-      code: "NETWORK_ERROR",
+    throw classifyFetchFailure(error, {
+      timedOut: timeoutController.signal.aborted,
+      callerAborted: context.signal?.aborted === true,
     });
   } finally {
     clearTimeout(timeoutId);
@@ -232,9 +303,30 @@ async function request<T>(context: RequestContext): Promise<T> {
     context.path !== AUTH_ENDPOINTS.logout;
 
   if (canAttemptRefresh) {
-    const refreshed = await singleFlightRefresh();
-    if (refreshed) {
+    if (context.signal?.aborted) {
+      throw new ApiError({
+        status: 0,
+        message: "Request was cancelled.",
+        code: "REQUEST_ABORTED",
+      });
+    }
+    const outcome = await refreshAccessTokenSingleFlight();
+    if (context.signal?.aborted) {
+      throw new ApiError({
+        status: 0,
+        message: "Request was cancelled.",
+        code: "REQUEST_ABORTED",
+      });
+    }
+    if (outcome === "refreshed") {
       return request<T>({ ...context, _retry: true });
+    }
+    if (outcome === "unavailable") {
+      throw new ApiError({
+        status: 503,
+        message: "We couldn't refresh your session right now. Please try again.",
+        code: "SESSION_REFRESH_UNAVAILABLE",
+      });
     }
   }
 
