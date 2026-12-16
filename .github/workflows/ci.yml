@@ -1,0 +1,52 @@
+name: Customer Platform CI
+
+on:
+  push:
+    branches: [redesign]
+  pull_request:
+    branches: [redesign]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: customer-platform-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  ci:
+    name: Customer platform checks
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      HUSKY: "0"
+      # Non-secret placeholder inlined into the build bundle; no backend call is
+      # made during CI. Production deployments supply the real public URL.
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:5000/api/v1
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: ESLint
+        run: npm run lint
+
+      - name: Production build
+        run: npm run build
+
+      # Build runs first so Next.js generates next-env.d.ts and .next/types in
+      # a clean checkout before the standalone TypeScript check.
+      - name: TypeScript typecheck
+        run: npm run typecheck
+
+      - name: Customer test suite
+        run: npm test
