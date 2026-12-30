@@ -9,10 +9,12 @@ import Logo from "@/common/components/Logo";
 import { CREATE_DELIVERY_PATH } from "@/create-delivery/paths";
 import { DASHBOARD_PATH } from "@/dashboard/paths";
 import { useAuthStore } from "@/stores/auth.store";
+import { WAITLIST_PATH } from "@/waitlist/paths";
 
 /** Homepage section anchors — work from any public page. */
 const navLinks = [
   { label: "How it works", href: "/#how-it-works" },
+  { label: "Waitlist", href: WAITLIST_PATH },
   { label: "For individuals", href: "/#for-individuals" },
   { label: "For businesses", href: "/#for-businesses" },
 ] as const;
@@ -46,6 +48,8 @@ function CloseIcon() {
 type HeaderProps = {
   onLogin?: () => void;
   onGetStarted?: () => void;
+  /** Homepage passes the launch-state gate; other public pages keep the default. */
+  showGuestActions?: boolean;
 };
 
 function UserAvatar({ name }: { name: string }) {
@@ -59,7 +63,11 @@ function UserAvatar({ name }: { name: string }) {
   );
 }
 
-export default function Header({ onLogin, onGetStarted }: HeaderProps) {
+export default function Header({
+  onLogin,
+  onGetStarted,
+  showGuestActions = true,
+}: HeaderProps) {
   const [menuMounted, setMenuMounted] = useState(false);
   const [menuVisible, setMenuVisible] = useState(false);
   const [scrolled, setScrolled] = useState(false);
@@ -67,6 +75,9 @@ export default function Header({ onLogin, onGetStarted }: HeaderProps) {
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isInitializing = useAuthStore((state) => state.isInitializing);
   const showAuthenticatedActions = !isInitializing && isAuthenticated && user;
+  const showGuestAuthActions =
+    showGuestActions && !isInitializing && !showAuthenticatedActions;
+  const showHeaderActions = Boolean(showAuthenticatedActions || showGuestAuthActions);
 
   const openMenu = useCallback(() => {
     setMenuMounted(true);
@@ -97,11 +108,16 @@ export default function Header({ onLogin, onGetStarted }: HeaderProps) {
     };
 
     document.addEventListener("keydown", handleKeyDown);
+    const previousOverflow = document.body.style.overflow;
     document.body.style.overflow = "hidden";
 
     return () => {
       document.removeEventListener("keydown", handleKeyDown);
-      document.body.style.overflow = "";
+      document.body.style.overflow = document.querySelector(
+        '[role="dialog"][aria-modal="true"]:not(#mobile-menu)',
+      )
+        ? "hidden"
+        : previousOverflow;
     };
   }, [menuMounted, closeMenu]);
 
@@ -145,59 +161,61 @@ export default function Header({ onLogin, onGetStarted }: HeaderProps) {
           ))}
         </nav>
 
-        <div className="hidden items-center justify-end gap-3 lg:flex">
-          {showAuthenticatedActions ? (
-            <>
-              <Link
-                href={DASHBOARD_PATH}
-                className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/30"
-                aria-label={`Open dashboard for ${user.name}`}
-              >
-                <UserAvatar name={user.name} />
-                <span className="hidden max-w-[8rem] truncate text-small font-medium text-foreground xl:inline">
-                  {user.name}
-                </span>
-              </Link>
-              <Link href={CREATE_DELIVERY_PATH}>
-                <Button className="h-10 gap-1.5 px-5 text-small font-semibold">
-                  Send a delivery
-                </Button>
-              </Link>
-            </>
-          ) : !isInitializing ? (
-            <>
-              {onLogin ? (
-                <button
-                  type="button"
-                  onClick={onLogin}
-                  className={`${linkClassName} cursor-pointer`}
+        {showHeaderActions && (
+          <div className="hidden items-center justify-end gap-3 lg:flex">
+            {showAuthenticatedActions ? (
+              <>
+                <Link
+                  href={DASHBOARD_PATH}
+                  className="inline-flex items-center gap-2 rounded-xl px-2 py-1.5 transition-colors hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/30"
+                  aria-label={`Open dashboard for ${user.name}`}
                 >
-                  Log in
-                </button>
-              ) : (
-                <Link href="/?auth=login" className={linkClassName}>
-                  Log in
+                  <UserAvatar name={user.name} />
+                  <span className="hidden max-w-[8rem] truncate text-small font-medium text-foreground xl:inline">
+                    {user.name}
+                  </span>
                 </Link>
-              )}
-              {onGetStarted ? (
-                <Button
-                  className="h-10 gap-1.5 px-5 text-small font-semibold shadow-[0_6px_14px_-6px_rgba(255,107,10,0.45)]"
-                  onClick={onGetStarted}
-                >
-                  Get started
-                  <span aria-hidden="true">→</span>
-                </Button>
-              ) : (
-                <Link href="/?auth=signup">
-                  <Button className="h-10 gap-1.5 px-5 text-small font-semibold shadow-[0_6px_14px_-6px_rgba(255,107,10,0.45)]">
+                <Link href={CREATE_DELIVERY_PATH}>
+                  <Button className="h-10 gap-1.5 px-5 text-small font-semibold">
+                    Send a delivery
+                  </Button>
+                </Link>
+              </>
+            ) : showGuestAuthActions ? (
+              <>
+                {onLogin ? (
+                  <button
+                    type="button"
+                    onClick={onLogin}
+                    className={`${linkClassName} cursor-pointer`}
+                  >
+                    Log in
+                  </button>
+                ) : (
+                  <Link href="/?auth=login" className={linkClassName}>
+                    Log in
+                  </Link>
+                )}
+                {onGetStarted ? (
+                  <Button
+                    className="h-10 gap-1.5 px-5 text-small font-semibold shadow-[0_6px_14px_-6px_rgba(255,107,10,0.45)]"
+                    onClick={onGetStarted}
+                  >
                     Get started
                     <span aria-hidden="true">→</span>
                   </Button>
-                </Link>
-              )}
-            </>
-          ) : null}
-        </div>
+                ) : (
+                  <Link href="/?auth=signup">
+                    <Button className="h-10 gap-1.5 px-5 text-small font-semibold shadow-[0_6px_14px_-6px_rgba(255,107,10,0.45)]">
+                      Get started
+                      <span aria-hidden="true">→</span>
+                    </Button>
+                  </Link>
+                )}
+              </>
+            ) : null}
+          </div>
+        )}
 
         {!menuMounted && (
           <button
@@ -252,7 +270,7 @@ export default function Header({ onLogin, onGetStarted }: HeaderProps) {
               </button>
             </div>
 
-            <div className="flex min-h-0 flex-1 flex-col px-4">
+            <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-4">
               <ul className="flex flex-col gap-1 pt-4">
                 {navLinks.map((link) => (
                   <li key={link.href}>
@@ -267,65 +285,67 @@ export default function Header({ onLogin, onGetStarted }: HeaderProps) {
                 ))}
               </ul>
 
-              <div className="mt-auto shrink-0 space-y-3 border-t border-border/60 bg-white/80 px-4 py-5 -mx-4">
-                {showAuthenticatedActions ? (
-                  <>
-                    <div className="flex items-center gap-2.5 px-1">
-                      <UserAvatar name={user.name} />
-                      <span className="truncate text-small font-medium text-foreground">
-                        {user.name}
-                      </span>
-                    </div>
-                    <Link href={CREATE_DELIVERY_PATH} onClick={closeMenu}>
-                      <Button className="h-12 w-full text-body font-semibold">
-                        Send a delivery
-                      </Button>
-                    </Link>
-                    <Link href={DASHBOARD_PATH} onClick={closeMenu}>
-                      <Button
-                        variant="secondary"
-                        className="h-12 w-full text-body font-semibold"
-                      >
-                        Dashboard
-                      </Button>
-                    </Link>
-                  </>
-                ) : !isInitializing ? (
-                  <>
-                    {onLogin ? (
-                      <button
-                        type="button"
-                        className={mobileLoginClassName}
-                        onClick={handleLogin}
-                      >
-                        Log in
-                      </button>
-                    ) : (
-                      <Link
-                        href="/?auth=login"
-                        className={mobileLoginClassName}
-                        onClick={closeMenu}
-                      >
-                        Log in
-                      </Link>
-                    )}
-                    {onGetStarted ? (
-                      <Button
-                        className="h-12 w-full text-body font-semibold"
-                        onClick={handleGetStarted}
-                      >
-                        Get started →
-                      </Button>
-                    ) : (
-                      <Link href="/?auth=signup" onClick={closeMenu}>
+              {showHeaderActions && (
+                <div className="mt-auto shrink-0 space-y-3 border-t border-border/60 bg-white/80 px-4 py-5 -mx-4">
+                  {showAuthenticatedActions ? (
+                    <>
+                      <div className="flex items-center gap-2.5 px-1">
+                        <UserAvatar name={user.name} />
+                        <span className="truncate text-small font-medium text-foreground">
+                          {user.name}
+                        </span>
+                      </div>
+                      <Link href={CREATE_DELIVERY_PATH} onClick={closeMenu}>
                         <Button className="h-12 w-full text-body font-semibold">
-                          Get started →
+                          Send a delivery
                         </Button>
                       </Link>
-                    )}
-                  </>
-                ) : null}
-              </div>
+                      <Link href={DASHBOARD_PATH} onClick={closeMenu}>
+                        <Button
+                          variant="secondary"
+                          className="h-12 w-full text-body font-semibold"
+                        >
+                          Dashboard
+                        </Button>
+                      </Link>
+                    </>
+                  ) : showGuestAuthActions ? (
+                    <>
+                      {onLogin ? (
+                        <button
+                          type="button"
+                          className={mobileLoginClassName}
+                          onClick={handleLogin}
+                        >
+                          Log in
+                        </button>
+                      ) : (
+                        <Link
+                          href="/?auth=login"
+                          className={mobileLoginClassName}
+                          onClick={closeMenu}
+                        >
+                          Log in
+                        </Link>
+                      )}
+                      {onGetStarted ? (
+                        <Button
+                          className="h-12 w-full text-body font-semibold"
+                          onClick={handleGetStarted}
+                        >
+                          Get started →
+                        </Button>
+                      ) : (
+                        <Link href="/?auth=signup" onClick={closeMenu}>
+                          <Button className="h-12 w-full text-body font-semibold">
+                            Get started →
+                          </Button>
+                        </Link>
+                      )}
+                    </>
+                  ) : null}
+                </div>
+              )}
             </div>
           </nav>
         </>

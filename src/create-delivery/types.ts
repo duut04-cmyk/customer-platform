@@ -98,10 +98,16 @@ export type DeliveryRecommendation = {
   deliveryEta: string;
 };
 
+export type BookingConfirmationState = "CONFIRMED" | "CONFIRMING" | "UNDER_REVIEW";
+
 export type BookingResult = {
   deliveryId: string;
   deliveryReference?: string;
   recommendation: DeliveryRecommendation;
+  confirmationState?: BookingConfirmationState;
+  customerMessage?: string | null;
+  assignedCourierName?: string | null;
+  awbCode?: string | null;
 };
 
 export const initialDeliveryFormData: DeliveryFormData = {

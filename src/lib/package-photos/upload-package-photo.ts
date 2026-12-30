@@ -40,7 +40,7 @@ export async function uploadPackagePhotoFile(
   file: File,
   uploadBatchId: string,
 ): Promise<UploadedPackagePhoto> {
-  const mimeType = normalizeMimeType(file.type || "image/jpeg");
+  const mimeType = normalizeMimeType(file.type);
   const fileSizeBytes = file.size;
 
   if (fileSizeBytes <= 0 || fileSizeBytes > MAX_BYTES) {

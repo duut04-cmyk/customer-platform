@@ -1,6 +1,6 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useEffect, type ReactNode } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import Logo from "@/common/components/Logo";
@@ -9,7 +9,7 @@ import { DASHBOARD_PATH } from "@/dashboard/paths";
 import { DELIVERIES_PATH } from "@/deliveries/paths";
 import { HELP_SUPPORT_APP_PATH } from "@/help/paths";
 import { SAFETY_COMPLIANCE_APP_PATH } from "@/safety/paths";
-import { IconHome, IconPackage, IconPlusCircle, IconShield } from "./icons";
+import { IconClose, IconHome, IconPackage, IconPlusCircle, IconShield } from "./icons";
 import { DASHBOARD_SIDEBAR_WIDTH } from "./layout";
 
 type DashboardSidebarProps = {
@@ -206,6 +206,25 @@ export default function DashboardSidebar({
   mobileOpen = false,
   onMobileClose,
 }: DashboardSidebarProps) {
+  useEffect(() => {
+    if (!mobileOpen) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    function handleKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        onMobileClose?.();
+      }
+    }
+
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+      document.body.style.overflow = previousOverflow;
+    };
+  }, [mobileOpen, onMobileClose]);
+
   return (
     <>
       <aside
@@ -246,7 +265,7 @@ export default function DashboardSidebar({
         aria-hidden={!mobileOpen}
       >
         <div
-          className={`flex min-h-16 shrink-0 items-center border-b ${SIDEBAR_BORDER} px-5 py-4 pt-[max(16px,env(safe-area-inset-top))]`}
+          className={`flex min-h-16 shrink-0 items-center justify-between gap-3 border-b ${SIDEBAR_BORDER} px-5 py-4 pt-[max(16px,env(safe-area-inset-top))]`}
         >
           <Link
             href={DASHBOARD_PATH}
@@ -255,9 +274,17 @@ export default function DashboardSidebar({
           >
             <Logo onDark className="text-2xl leading-none" />
           </Link>
+          <button
+            type="button"
+            onClick={onMobileClose}
+            aria-label="Close navigation menu"
+            className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/5 text-white/70 transition-colors hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent"
+          >
+            <IconClose className="h-4 w-4" />
+          </button>
         </div>
 
-        <div className="flex min-h-0 flex-1 flex-col px-3 pt-4">
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto overscroll-contain px-3 pt-4">
           <SidebarNav variant="mobile" onNavigate={onMobileClose} />
           <div className="mt-auto shrink-0 pt-6">
             <SidebarFooter variant="mobile" onNavigate={onMobileClose} />

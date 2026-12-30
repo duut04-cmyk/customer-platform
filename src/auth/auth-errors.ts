@@ -29,7 +29,10 @@ const AUTH_ERROR_MESSAGES: Record<string, string> = {
   VALIDATION_ERROR: "Please check your input and try again.",
   PASSWORD_SAME_AS_CURRENT:
     "New password must be different from your current password.",
+  SESSION_REFRESH_UNAVAILABLE:
+    "We couldn't refresh your session right now. Please try again.",
   NETWORK_ERROR: "Network request failed. Check your connection and try again.",
+  REQUEST_TIMEOUT: "Request timed out. Check your connection and try again.",
   REQUEST_ABORTED: "Request was cancelled.",
 };
 

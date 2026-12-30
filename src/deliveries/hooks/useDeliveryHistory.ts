@@ -28,6 +28,10 @@ type FetchOptions = {
   forceFull?: boolean;
 };
 
+function isAbortError(error: unknown): boolean {
+  return error instanceof ApiError && error.code === "REQUEST_ABORTED";
+}
+
 export function useDeliveryHistory(
   deliveryId: string,
   options?: { pollWhenActive?: boolean },
@@ -39,6 +43,8 @@ export function useDeliveryHistory(
   const mountedRef = useRef(true);
   const isInitialLoadRef = useRef(true);
   const deliveryRef = useRef<Delivery | null>(null);
+  const requestSeqRef = useRef(0);
+  const controllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
     deliveryRef.current = delivery;
@@ -46,6 +52,15 @@ export function useDeliveryHistory(
 
   const fetchHistory = useCallback(
     async (mode: FetchMode = "background", fetchOptions?: FetchOptions) => {
+      const controller = new AbortController();
+      controllerRef.current?.abort();
+      controllerRef.current = controller;
+      const seq = ++requestSeqRef.current;
+      const isStale = () =>
+        !mountedRef.current ||
+        seq !== requestSeqRef.current ||
+        controller.signal.aborted;
+
       if (mode === "initial") {
         setLoading(true);
       } else {
@@ -62,18 +77,21 @@ export function useDeliveryHistory(
           const updated = await fetchDeliveryLiveSnapshot(
             deliveryId,
             deliveryRef.current,
+            controller.signal,
           );
-          if (!mountedRef.current) return;
+          if (isStale()) return;
           setDelivery(updated);
           setError(null);
         } else {
-          const response = await getDeliveryHistory(deliveryId);
-          if (!mountedRef.current) return;
+          const response = await getDeliveryHistory(deliveryId, {
+            signal: controller.signal,
+          });
+          if (isStale()) return;
           setDelivery(mapHistoryToDelivery(response.data));
           setError(null);
         }
       } catch (err) {
-        if (!mountedRef.current) return;
+        if (isStale() || isAbortError(err)) return;
         if (mode === "initial") {
           if (err instanceof ApiError && err.status === 404) {
             setError("Delivery not found.");
@@ -85,12 +103,16 @@ export function useDeliveryHistory(
           setDelivery(null);
         }
       } finally {
-        if (!mountedRef.current) return;
-        if (mode === "initial") {
-          setLoading(false);
-          isInitialLoadRef.current = false;
-        } else {
-          setIsRefreshing(false);
+        if (controllerRef.current === controller) {
+          controllerRef.current = null;
+        }
+        if (!isStale()) {
+          if (mode === "initial") {
+            setLoading(false);
+            isInitialLoadRef.current = false;
+          } else {
+            setIsRefreshing(false);
+          }
         }
       }
     },
@@ -105,7 +127,10 @@ export function useDeliveryHistory(
     }, 0);
     return () => {
       mountedRef.current = false;
+      requestSeqRef.current += 1;
       window.clearTimeout(timer);
+      controllerRef.current?.abort();
+      controllerRef.current = null;
     };
   }, [fetchHistory]);
 
@@ -121,7 +146,7 @@ export function useDeliveryHistory(
     if (!shouldPoll) return undefined;
 
     const intervalId = window.setInterval(() => {
-      if (isInitialLoadRef.current) return;
+      if (isInitialLoadRef.current || controllerRef.current) return;
       void fetchHistory("background");
     }, getDeliveryHistoryPollMs());
 
@@ -143,16 +168,32 @@ export function useDeliveryHistory(
       setDelivery(patched);
       setIsRefreshing(true);
 
+      const controller = new AbortController();
+      controllerRef.current?.abort();
+      controllerRef.current = controller;
+      const seq = ++requestSeqRef.current;
+      const isStale = () =>
+        !mountedRef.current ||
+        seq !== requestSeqRef.current ||
+        controller.signal.aborted;
+
       try {
-        const updated = await fetchDeliveryLiveSnapshot(deliveryId, patched);
-        if (!mountedRef.current) return;
+        const updated = await fetchDeliveryLiveSnapshot(
+          deliveryId,
+          patched,
+          controller.signal,
+        );
+        if (isStale()) return;
         setDelivery(updated);
         setError(null);
-      } catch {
-        if (!mountedRef.current) return;
+      } catch (err) {
+        if (isStale() || isAbortError(err)) return;
         // Keep status patch; poll will reconcile later.
       } finally {
-        if (mountedRef.current) {
+        if (controllerRef.current === controller) {
+          controllerRef.current = null;
+        }
+        if (mountedRef.current && seq === requestSeqRef.current) {
           setIsRefreshing(false);
         }
       }

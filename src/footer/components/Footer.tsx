@@ -3,6 +3,7 @@ import Button from "@/common/components/Button";
 import Logo from "@/common/components/Logo";
 import { HELP_SUPPORT_PATH } from "@/help/paths";
 import { SAFETY_COMPLIANCE_PATH } from "@/safety/paths";
+import { WAITLIST_PATH } from "@/waitlist/paths";
 
 function ArrowRightIcon() {
   return (
@@ -27,13 +28,23 @@ const headingClassName =
 type FooterProps = {
   onLogin?: () => void;
   onGetStarted?: () => void;
+  /** Homepage passes false before launch to hide duplicated auth actions. */
+  showAccountActions?: boolean;
 };
 
-export default function Footer({ onLogin, onGetStarted }: FooterProps) {
+export default function Footer({
+  onLogin,
+  onGetStarted,
+  showAccountActions = true,
+}: FooterProps) {
   return (
     <footer className="overflow-x-hidden border-t border-border bg-[#FFFBF5]">
       <div className="site-content py-12 sm:py-14 md:py-16">
-        <div className="grid grid-cols-1 gap-10 sm:grid-cols-2 lg:grid-cols-4 lg:gap-8">
+        <div
+          className={`grid grid-cols-1 gap-10 sm:grid-cols-2 lg:gap-8 ${
+            showAccountActions ? "lg:grid-cols-4" : "lg:grid-cols-3"
+          }`}
+        >
           {/* Brand */}
           <div className="space-y-4 sm:col-span-2 lg:col-span-1">
             <Link
@@ -61,6 +72,11 @@ export default function Footer({ onLogin, onGetStarted }: FooterProps) {
               <li>
                 <Link href="/#how-it-works" className={linkClassName}>
                   How it works
+                </Link>
+              </li>
+              <li>
+                <Link href={WAITLIST_PATH} className={linkClassName}>
+                  Waitlist
                 </Link>
               </li>
               <li>
@@ -98,44 +114,46 @@ export default function Footer({ onLogin, onGetStarted }: FooterProps) {
           </div>
 
           {/* Account — single place for auth actions */}
-          <div>
-            <h3 className={headingClassName}>
-              <span className="inline-block border-b-2 border-accent/50 pb-1">
-                Account
-              </span>
-            </h3>
-            <ul className="space-y-3">
-              <li>
-                {onLogin ? (
-                  <button type="button" onClick={onLogin} className={linkClassName}>
-                    Log in
-                  </button>
-                ) : (
-                  <Link href="/?auth=login" className={linkClassName}>
-                    Log in
-                  </Link>
-                )}
-              </li>
-              <li className="pt-1">
-                {onGetStarted ? (
-                  <Button
-                    className="h-10 gap-1.5 px-5 text-small font-semibold"
-                    onClick={onGetStarted}
-                  >
-                    Get started
-                    <ArrowRightIcon />
-                  </Button>
-                ) : (
-                  <Link href="/?auth=signup">
-                    <Button className="h-10 gap-1.5 px-5 text-small font-semibold">
+          {showAccountActions && (
+            <div>
+              <h3 className={headingClassName}>
+                <span className="inline-block border-b-2 border-accent/50 pb-1">
+                  Account
+                </span>
+              </h3>
+              <ul className="space-y-3">
+                <li>
+                  {onLogin ? (
+                    <button type="button" onClick={onLogin} className={linkClassName}>
+                      Log in
+                    </button>
+                  ) : (
+                    <Link href="/?auth=login" className={linkClassName}>
+                      Log in
+                    </Link>
+                  )}
+                </li>
+                <li className="pt-1">
+                  {onGetStarted ? (
+                    <Button
+                      className="h-10 gap-1.5 px-5 text-small font-semibold"
+                      onClick={onGetStarted}
+                    >
                       Get started
                       <ArrowRightIcon />
                     </Button>
-                  </Link>
-                )}
-              </li>
-            </ul>
-          </div>
+                  ) : (
+                    <Link href="/?auth=signup">
+                      <Button className="h-10 gap-1.5 px-5 text-small font-semibold">
+                        Get started
+                        <ArrowRightIcon />
+                      </Button>
+                    </Link>
+                  )}
+                </li>
+              </ul>
+            </div>
+          )}
         </div>
 
         <div className="mt-12 flex flex-col items-center justify-between gap-3 border-t border-border pt-6 sm:flex-row">

@@ -10,12 +10,13 @@ import {
 
 const ALLOWED_MIME = new Set(["image/jpeg", "image/png", "image/webp", "image/jpg"]);
 
-function mimeFromFile(file: File): PackagePhotoEntry["mimeType"] {
-  const raw = (file.type || "image/jpeg").split(";")[0]?.trim().toLowerCase() ?? "";
-  if (raw === "image/jpg") return "image/jpeg";
+function normalizeFileMimeType(file: File): PackagePhotoEntry["mimeType"] | null {
+  const raw = file.type.split(";")[0]?.trim().toLowerCase() ?? "";
+  if (!ALLOWED_MIME.has(raw)) return null;
+  if (raw === "image/jpg" || raw === "image/jpeg") return "image/jpeg";
   if (raw === "image/png") return "image/png";
   if (raw === "image/webp") return "image/webp";
-  return "image/jpeg";
+  return null;
 }
 
 type PackagePhotoUploadProps = {
@@ -57,8 +58,8 @@ export default function PackagePhotoUpload({
     const additions: PackagePhotoEntry[] = [];
 
     for (const file of Array.from(files).slice(0, remaining)) {
-      const mime = mimeFromFile(file);
-      if (!ALLOWED_MIME.has(file.type.toLowerCase()) && file.type) {
+      const mime = normalizeFileMimeType(file);
+      if (!mime) {
         setLocalError("Unsupported photo format. Use JPG, PNG, or WebP.");
         continue;
       }
@@ -116,7 +117,7 @@ export default function PackagePhotoUpload({
             <button
               type="button"
               onClick={() => handleRemove(index)}
-              className="absolute right-1 top-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-foreground/80 text-caption font-bold text-background opacity-0 transition-opacity group-hover:opacity-100 focus-visible:opacity-100"
+              className="absolute right-1 top-1 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full bg-foreground/80 text-caption font-bold text-background opacity-100 transition-opacity focus-visible:opacity-100 sm:opacity-0 sm:group-hover:opacity-100"
               aria-label={`Remove photo ${index + 1}`}
             >
               ×

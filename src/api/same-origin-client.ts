@@ -1,33 +1,24 @@
-import { refreshSession } from "@/api/auth";
-import { ApiError, normalizeApiError } from "@/api/errors";
 import {
-  clearSession,
-  getAccessToken,
-  getRefreshToken,
-  setSessionTokens,
-} from "@/auth/session";
-import { useAuthStore } from "@/stores/auth.store";
+  refreshAccessTokenSingleFlight,
+  type RefreshAccessTokenOutcome,
+} from "@/api/client";
+import { ApiError, normalizeApiError } from "@/api/errors";
+import { getAccessToken } from "@/auth/session";
 
-function handleAuthFailure() {
-  clearSession();
-  useAuthStore.getState().reset();
+function sessionRefreshUnavailableError(): ApiError {
+  return new ApiError({
+    status: 503,
+    message: "We couldn't refresh your session right now. Please try again.",
+    code: "SESSION_REFRESH_UNAVAILABLE",
+  });
 }
 
-async function refreshTokensOnce(): Promise<boolean> {
-  const refreshToken = getRefreshToken();
-  if (!refreshToken) {
-    handleAuthFailure();
-    return false;
-  }
-
-  try {
-    const response = await refreshSession({ refreshToken });
-    setSessionTokens(response.data);
-    return Boolean(getAccessToken());
-  } catch {
-    handleAuthFailure();
-    return false;
-  }
+function unauthorizedError(): ApiError {
+  return new ApiError({
+    status: 401,
+    message: "Sign in to continue.",
+    code: "UNAUTHORIZED",
+  });
 }
 
 async function ensureAccessToken(): Promise<string> {
@@ -35,23 +26,26 @@ async function ensureAccessToken(): Promise<string> {
   if (existing) {
     return existing;
   }
-  const refreshed = await refreshTokensOnce();
-  if (!refreshed) {
-    throw new ApiError({
-      status: 401,
-      message: "Sign in to continue.",
-      code: "UNAUTHORIZED",
-    });
+  const outcome = await refreshAccessTokenSingleFlight();
+  if (outcome === "unavailable") {
+    throw sessionRefreshUnavailableError();
+  }
+  if (outcome !== "refreshed") {
+    throw unauthorizedError();
   }
   const token = getAccessToken();
   if (!token) {
-    throw new ApiError({
-      status: 401,
-      message: "Sign in to continue.",
-      code: "UNAUTHORIZED",
-    });
+    throw unauthorizedError();
   }
   return token;
+}
+
+function handleRefreshOutcome(outcome: RefreshAccessTokenOutcome): void {
+  if (outcome === "unavailable") {
+    throw sessionRefreshUnavailableError();
+  }
+  // "invalid" clears the session in the client and falls through to the
+  // original 401 response below; "refreshed" is handled by the caller.
 }
 
 async function parseJsonBody(response: Response): Promise<unknown> {
@@ -97,10 +91,11 @@ export async function sameOriginJsonPost<T>(
   const parsedBody = await parseJsonBody(response);
 
   if (response.status === 401 && !options._retry) {
-    const refreshed = await refreshTokensOnce();
-    if (refreshed) {
+    const outcome = await refreshAccessTokenSingleFlight();
+    if (outcome === "refreshed") {
       return sameOriginJsonPost<T>(path, body, { _retry: true });
     }
+    handleRefreshOutcome(outcome);
   }
 
   if (!response.ok) {
@@ -143,10 +138,11 @@ export async function sameOriginFormPost<T>(
   const parsedBody = await parseJsonBody(response);
 
   if (response.status === 401 && !options._retry) {
-    const refreshed = await refreshTokensOnce();
-    if (refreshed) {
+    const outcome = await refreshAccessTokenSingleFlight();
+    if (outcome === "refreshed") {
       return sameOriginFormPost<T>(path, formData, { _retry: true });
     }
+    handleRefreshOutcome(outcome);
   }
 
   if (!response.ok) {

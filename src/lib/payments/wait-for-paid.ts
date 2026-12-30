@@ -2,9 +2,28 @@ import { getPaymentForDelivery } from "@/api/payments";
 import type { CustomerPaymentDto } from "@/api/payments";
 import { ApiError } from "@/api/errors";
 
-function sleep(ms: number): Promise<void> {
-  return new Promise((resolve) => {
-    setTimeout(resolve, ms);
+function cancelledError(): ApiError {
+  return new ApiError({
+    status: 0,
+    message: "Payment verification was cancelled.",
+    code: "PAYMENT_VERIFICATION_ABORTED",
+  });
+}
+
+function sleep(ms: number, signal?: AbortSignal): Promise<void> {
+  if (signal?.aborted) {
+    return Promise.reject(cancelledError());
+  }
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => {
+      signal?.removeEventListener("abort", onAbort);
+      resolve();
+    }, ms);
+    const onAbort = () => {
+      clearTimeout(timer);
+      reject(cancelledError());
+    };
+    signal?.addEventListener("abort", onAbort, { once: true });
   });
 }
 
@@ -24,14 +43,21 @@ export async function waitForPaymentPaid(
 
   while (Date.now() < deadline) {
     if (options.signal?.aborted) {
-      throw new ApiError({
-        status: 0,
-        message: "Payment verification was cancelled.",
-        code: "PAYMENT_VERIFICATION_ABORTED",
-      });
+      throw cancelledError();
     }
 
-    const response = await getPaymentForDelivery(deliveryId);
+    let response;
+    try {
+      response = await getPaymentForDelivery(
+        deliveryId,
+        options.signal ? { signal: options.signal } : undefined,
+      );
+    } catch (error) {
+      if (options.signal?.aborted) {
+        throw cancelledError();
+      }
+      throw error;
+    }
     const payment = response.data.payment;
 
     if (payment.status === "PAID") {
@@ -45,7 +71,10 @@ export async function waitForPaymentPaid(
       });
     }
 
-    await sleep(intervalMs);
+    if (options.signal?.aborted) {
+      throw cancelledError();
+    }
+    await sleep(intervalMs, options.signal);
   }
 
   throw new ApiError({

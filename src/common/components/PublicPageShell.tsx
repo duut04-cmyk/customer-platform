@@ -6,6 +6,7 @@ import Footer from "@/footer";
 import Header from "@/header";
 import { AuthModal, type AuthMode } from "@/auth";
 import { CREATE_DELIVERY_PATH } from "@/create-delivery/paths";
+import { sanitizeInternalRedirect } from "@/lib/security/redirects";
 import { useAuthStore } from "@/stores/auth.store";
 
 function resolveAuthMode(value: string | null): AuthMode | null {
@@ -17,14 +18,25 @@ function resolveAuthMode(value: string | null): AuthMode | null {
 
 type PublicPageShellProps = {
   children: ReactNode;
+  /** Pass false on launch-gated public routes before launch. */
+  showGuestActions?: boolean;
+  /** Pass false on launch-gated public routes before launch. */
+  showAccountActions?: boolean;
 };
 
-export default function PublicPageShell({ children }: PublicPageShellProps) {
+export default function PublicPageShell({
+  children,
+  showGuestActions = true,
+  showAccountActions = true,
+}: PublicPageShellProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlAuth = resolveAuthMode(searchParams.get("auth"));
   const [manualMode, setManualMode] = useState<AuthMode | null>(null);
-  const redirectTo = searchParams.get("next") ?? CREATE_DELIVERY_PATH;
+  const redirectTo = sanitizeInternalRedirect(
+    searchParams.get("next"),
+    CREATE_DELIVERY_PATH,
+  );
 
   const authMode = urlAuth ?? manualMode;
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
@@ -51,9 +63,17 @@ export default function PublicPageShell({ children }: PublicPageShellProps) {
 
   return (
     <>
-      <Header onLogin={openLogin} onGetStarted={openSignup} />
+      <Header
+        onLogin={openLogin}
+        onGetStarted={openSignup}
+        showGuestActions={showGuestActions}
+      />
       <main className="min-h-[70vh] overflow-x-hidden bg-[#FFFBF5]">{children}</main>
-      <Footer onLogin={openLogin} onGetStarted={openSignup} />
+      <Footer
+        onLogin={openLogin}
+        onGetStarted={openSignup}
+        showAccountActions={showAccountActions}
+      />
       <AuthModal
         mode={authMode}
         onClose={closeAuth}
