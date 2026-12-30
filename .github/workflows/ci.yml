@@ -2,9 +2,13 @@ name: Customer Platform CI
 
 on:
   push:
-    branches: [redesign]
+    branches:
+      - release/waitlist-2027
+      - waitlist-integration-2027
   pull_request:
-    branches: [redesign]
+    branches:
+      - release/waitlist-2027
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -15,38 +19,97 @@ concurrency:
 
 jobs:
   ci:
-    name: Customer platform checks
+    name: Customer platform waitlist checks
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 25
     env:
       HUSKY: "0"
-      # Non-secret placeholder inlined into the build bundle; no backend call is
-      # made during CI. Production deployments supply the real public URL.
-      NEXT_PUBLIC_API_BASE_URL: http://localhost:5000/api/v1
+      # Production-like HTTPS origin for build/type tests; localhost is not a
+      # deployable production API base. Tests can override via vitest config.
+      NEXT_PUBLIC_API_BASE_URL: https://api.example.invalid/api/v1
     steps:
-      - name: Check out repository
+      - name: Check out customer-platform repository
         uses: actions/checkout@v4
+        with:
+          path: customer-platform
+          persist-credentials: false
 
-      - name: Set up Node.js 22
+      - name: Set up Node.js 22.23.5
         uses: actions/setup-node@v4
         with:
-          node-version: "22"
+          node-version: "22.23.5"
           cache: npm
-          cache-dependency-path: package-lock.json
+          cache-dependency-path: customer-platform/package-lock.json
 
-      - name: Install dependencies
+      - name: Install dependencies reproducibly
+        working-directory: customer-platform
         run: npm ci
 
+      - name: Check waitlist release formatting
+        working-directory: customer-platform
+        run: |
+          ./node_modules/.bin/prettier --check --ignore-unknown \
+            .env.production.example \
+            src/api/client.retry-after.test.ts \
+            src/api/client.ts \
+            src/api/errors.test.ts \
+            src/api/errors.ts \
+            src/api/waitlist/index.ts \
+            src/api/waitlist/waitlist.api.test.ts \
+            src/api/waitlist/waitlist.api.ts \
+            src/api/waitlist/waitlist.constants.ts \
+            src/api/waitlist/waitlist.response.test.ts \
+            src/api/waitlist/waitlist.types.ts \
+            'src/app/(public)/waitlist/page.test.ts' \
+            'src/app/(public)/waitlist/page.tsx' \
+            src/footer/components/Footer.tsx \
+            src/header/components/Header.tsx \
+            src/waitlist/components/WaitlistNextSteps.test.ts \
+            src/waitlist/components/WaitlistNextSteps.tsx \
+            src/waitlist/components/WaitlistRegistrationForm.test.ts \
+            src/waitlist/components/WaitlistRegistrationForm.tsx \
+            src/waitlist/index.tsx \
+            src/waitlist/paths.ts \
+            src/waitlist/waitlistCopy.test.ts \
+            src/waitlist/waitlistCopy.ts \
+            src/waitlist/waitlistForm.test.ts \
+            src/waitlist/waitlistForm.ts \
+            src/waitlist/waitlistRetry.test.ts \
+            src/waitlist/waitlistRetry.ts
+
       - name: ESLint
+        working-directory: customer-platform
         run: npm run lint
 
       - name: Production build
+        working-directory: customer-platform
         run: npm run build
 
-      # Build runs first so Next.js generates next-env.d.ts and .next/types in
-      # a clean checkout before the standalone TypeScript check.
       - name: TypeScript typecheck
+        working-directory: customer-platform
         run: npm run typecheck
 
-      - name: Customer test suite
+      - name: Full customer test suite
+        working-directory: customer-platform
         run: npm test
+
+      - name: Explicit waitlist API contract and form checks
+        working-directory: customer-platform
+        run: |
+          set -euo pipefail
+          ./node_modules/.bin/vitest run \
+            src/api/waitlist/waitlist.api.test.ts \
+            src/api/waitlist/waitlist.response.test.ts \
+            src/api/waitlist/waitlistPolicy.test.ts \
+            src/waitlist/components/WaitlistRegistrationForm.test.ts \
+            src/waitlist/components/WaitlistNextSteps.test.ts \
+            src/waitlist/waitlistForm.test.ts \
+            src/waitlist/waitlistCopy.test.ts \
+            src/waitlist/waitlistRetry.test.ts \
+            src/waitlist/waitlist.ssr-policy-fallback.test.ts \
+            'src/app/(public)/waitlist/page.test.ts' \
+            --reporter=verbose | tee /tmp/customer-waitlist-tests.log
+          if grep -Eqi '[0-9]+ skipped|skipped' /tmp/customer-waitlist-tests.log; then
+            echo "Waitlist contract test was skipped; release compatibility is not verified." >&2
+            exit 1
+          fi
