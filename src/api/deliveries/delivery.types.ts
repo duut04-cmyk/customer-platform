@@ -148,7 +148,9 @@ export type CustomerSelectedOptionDto = {
   quote: {
     amount: number;
     currency: string;
+    providerQuoteAmount?: number;
     customerPayableAmount?: number;
+    platformFeePercent?: number;
     platformFeeAmount?: number;
     gstAmount?: number;
   };
@@ -189,7 +191,9 @@ export type CustomerBookingDto = {
   quote: {
     amount: number;
     currency: string;
+    providerQuoteAmount?: number;
     customerPayableAmount?: number;
+    platformFeePercent?: number;
     platformFeeAmount?: number;
     gstAmount?: number;
   };
@@ -270,7 +274,9 @@ export type DeliveryHistoryDetail = {
       quote: {
         amount: number;
         currency: string;
+        providerQuoteAmount?: number;
         customerPayableAmount?: number;
+        platformFeePercent?: number;
         platformFeeAmount?: number;
         gstAmount?: number;
       };
@@ -287,7 +293,9 @@ export type DeliveryHistoryDetail = {
     quote: {
       amount: number;
       currency: string;
+      providerQuoteAmount?: number;
       customerPayableAmount?: number;
+      platformFeePercent?: number;
       platformFeeAmount?: number;
       gstAmount?: number;
     };
@@ -335,6 +343,24 @@ export type DeliveryHistoryDetail = {
     cancelledAt: string | null;
     providerCancellationReference?: string | null;
   } | null;
+  payment?: {
+    id: string;
+    status: string;
+    amount: number;
+    currency: string;
+    pricingBreakdown: DeliveryHistoryPricingBreakdown;
+  } | null;
+};
+
+export type DeliveryHistoryPricingBreakdown = {
+  providerQuoteAmount: number;
+  platformFeePercent: number;
+  platformFeeAmount: number;
+  subtotal: number;
+  gstPercent: number;
+  gstAmount: number;
+  customerPayableAmount: number;
+  currency: string;
 };
 
 export type ApiSuccess<T> = { success: true; data: T };

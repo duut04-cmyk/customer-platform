@@ -67,7 +67,7 @@ export default function OtpInput({
 
   return (
     <div
-      className="flex justify-center gap-2 sm:gap-2.5"
+      className="flex w-full min-w-0 justify-center gap-1.5 sm:gap-2.5"
       role="group"
       aria-labelledby={groupId}
     >
@@ -93,7 +93,7 @@ export default function OtpInput({
           onKeyDown={(event) => handleKeyDown(index, event)}
           onPaste={handlePaste}
           onFocus={(event) => event.target.select()}
-          className={`h-12 w-10 rounded-[4px] border bg-background text-center text-subheading font-bold text-foreground transition-colors focus:border-foreground focus:outline-none focus:ring-1 focus:ring-foreground/10 disabled:cursor-not-allowed disabled:opacity-60 sm:h-12 sm:w-11 ${
+          className={`h-12 w-full min-w-0 max-w-11 flex-1 rounded-[4px] border bg-background text-center text-subheading font-bold text-foreground transition-colors focus:border-foreground focus:outline-none focus:ring-1 focus:ring-foreground/10 disabled:cursor-not-allowed disabled:opacity-60 sm:w-11 sm:flex-none ${
             error
               ? "border-foreground ring-1 ring-foreground/20"
               : "border-border hover:border-foreground/25"

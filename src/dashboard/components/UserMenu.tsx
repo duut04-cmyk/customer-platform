@@ -119,8 +119,12 @@ export default function UserMenu({ compact = false }: UserMenuProps) {
             style={{ top: menuPosition.top, right: menuPosition.right }}
           >
             <div className="border-b border-border px-3 py-3">
-              <p className="text-body font-semibold text-foreground">{user.name}</p>
-              <p className="mt-0.5 text-small text-muted-foreground">{user.email}</p>
+              <p className="break-words text-body font-semibold text-foreground">
+                {user.name}
+              </p>
+              <p className="mt-0.5 break-all text-small text-muted-foreground">
+                {user.email}
+              </p>
             </div>
             <div className="py-1">
               <button
