@@ -8,10 +8,12 @@ import { AuthModal, type AuthMode } from "@/auth";
 import { CREATE_DELIVERY_PATH } from "@/create-delivery/paths";
 import { sanitizeInternalRedirect } from "@/lib/security/redirects";
 import { useAuthStore } from "@/stores/auth.store";
+import { useHomepageLaunchState } from "../launchState";
 import AudienceSection from "./AudienceSection";
 import CTA from "./CTA";
 import Hero from "./Hero";
 import HowItWorks from "./HowItWorks";
+import LaunchAnnouncement from "./LaunchAnnouncement";
 
 function resolveAuthMode(value: string | null): AuthMode | null {
   if (value === "login" || value === "signup") {
@@ -23,14 +25,16 @@ function resolveAuthMode(value: string | null): AuthMode | null {
 export default function HomePage() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const urlAuth = resolveAuthMode(searchParams.get("auth"));
+  const { isPostLaunch, remainingMs } = useHomepageLaunchState();
+  const requestedAuthMode = resolveAuthMode(searchParams.get("auth"));
+  const urlAuth = isPostLaunch ? requestedAuthMode : null;
   const [manualMode, setManualMode] = useState<AuthMode | null>(null);
   const redirectTo = sanitizeInternalRedirect(
     searchParams.get("next"),
     CREATE_DELIVERY_PATH,
   );
 
-  const authMode = urlAuth ?? manualMode;
+  const authMode = isPostLaunch ? (manualMode ?? urlAuth) : null;
   const isAuthenticated = useAuthStore((state) => state.isAuthenticated);
   const isInitializing = useAuthStore((state) => state.isInitializing);
 
@@ -44,24 +48,44 @@ export default function HomePage() {
   }, [router, urlAuth]);
 
   useEffect(() => {
-    if (isInitializing || !isAuthenticated || authMode === null) return;
+    if (!isPostLaunch || isInitializing || !isAuthenticated || authMode === null) {
+      return;
+    }
     const timer = window.setTimeout(() => {
       closeAuth();
       router.replace(redirectTo);
     }, 0);
     return () => window.clearTimeout(timer);
-  }, [authMode, closeAuth, isAuthenticated, isInitializing, redirectTo, router]);
+  }, [
+    authMode,
+    closeAuth,
+    isAuthenticated,
+    isInitializing,
+    isPostLaunch,
+    redirectTo,
+    router,
+  ]);
 
   return (
     <>
-      <Header onLogin={openLogin} onGetStarted={openSignup} />
+      <Header
+        onLogin={openLogin}
+        onGetStarted={openSignup}
+        showGuestActions={isPostLaunch}
+      />
       <main className="overflow-x-hidden bg-hero-surface">
-        <Hero onGetStarted={openSignup} />
+        <Hero onGetStarted={openSignup} isPostLaunch={isPostLaunch}>
+          {!isPostLaunch ? <LaunchAnnouncement remainingMs={remainingMs} /> : null}
+        </Hero>
         <HowItWorks />
-        <AudienceSection onGetStarted={openSignup} />
-        <CTA onGetStarted={openSignup} />
+        <AudienceSection onGetStarted={openSignup} isPostLaunch={isPostLaunch} />
+        <CTA onGetStarted={openSignup} isPostLaunch={isPostLaunch} />
       </main>
-      <Footer onLogin={openLogin} onGetStarted={openSignup} />
+      <Footer
+        onLogin={openLogin}
+        onGetStarted={openSignup}
+        showAccountActions={isPostLaunch}
+      />
       <AuthModal
         mode={authMode}
         onClose={closeAuth}

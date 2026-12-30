@@ -6,6 +6,8 @@ export type ApiClientRequestOptions = {
   headers?: Record<string, string>;
   /** When false, skip Authorization header even if a token is available. */
   auth?: boolean;
+  /** Per-request Fetch credentials mode. Defaults to "include". */
+  credentials?: RequestCredentials;
   signal?: AbortSignal;
   timeoutMs?: number;
   /** Internal: prevents infinite retry loops. */
@@ -35,10 +37,7 @@ type SessionRefreshCallbacks = {
 let sessionCallbacks: SessionRefreshCallbacks | null = null;
 let refreshInFlight: Promise<RefreshAccessTokenOutcome> | null = null;
 
-export type RefreshAccessTokenOutcome =
-  | "refreshed"
-  | "invalid"
-  | "unavailable";
+export type RefreshAccessTokenOutcome = "refreshed" | "invalid" | "unavailable";
 
 const REFRESH_INVALID_STATUSES = new Set([400, 401, 403, 404, 422]);
 
@@ -72,6 +71,35 @@ function mergeAbortSignals(signals: AbortSignal[]): AbortSignal {
     });
   }
   return controller.signal;
+}
+
+/**
+ * Parses HTTP Retry-After (integer seconds or HTTP date) into a non-negative
+ * delay in seconds. Missing, malformed, or negative values return undefined.
+ */
+export function parseRetryAfterSeconds(
+  headerValue: string | null,
+  nowMs: number = Date.now(),
+): number | undefined {
+  const raw = headerValue?.trim();
+  if (!raw) {
+    return undefined;
+  }
+
+  if (/^-?\d+$/.test(raw)) {
+    const seconds = Number(raw);
+    if (!Number.isFinite(seconds) || seconds < 0) {
+      return undefined;
+    }
+    return Math.floor(seconds);
+  }
+
+  const parsedDateMs = Date.parse(raw);
+  if (!Number.isFinite(parsedDateMs)) {
+    return undefined;
+  }
+  const remainingSeconds = Math.ceil((parsedDateMs - nowMs) / 1000);
+  return remainingSeconds > 0 ? remainingSeconds : 0;
 }
 
 async function parseResponseBody(response: Response): Promise<unknown> {
@@ -280,7 +308,7 @@ async function request<T>(context: RequestContext): Promise<T> {
       method: context.method,
       headers,
       body,
-      credentials: "include",
+      credentials: context.credentials ?? "include",
       signal,
     });
   } catch (error) {
@@ -335,6 +363,9 @@ async function request<T>(context: RequestContext): Promise<T> {
       response.status,
       parsedBody,
       `Request failed with status ${response.status}.`,
+      {
+        retryAfterSeconds: parseRetryAfterSeconds(response.headers.get("retry-after")),
+      },
     );
   }
 

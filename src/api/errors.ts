@@ -12,6 +12,8 @@ export class ApiError extends Error {
   readonly code?: string;
   readonly requestId?: string;
   readonly details?: unknown;
+  /** Parsed Retry-After delay in seconds, when present and valid. */
+  readonly retryAfterSeconds?: number;
 
   constructor(input: {
     status: number;
@@ -19,6 +21,7 @@ export class ApiError extends Error {
     code?: string;
     requestId?: string;
     details?: unknown;
+    retryAfterSeconds?: number;
   }) {
     super(input.message);
     this.name = "ApiError";
@@ -26,6 +29,7 @@ export class ApiError extends Error {
     this.code = input.code;
     this.requestId = input.requestId;
     this.details = input.details;
+    this.retryAfterSeconds = input.retryAfterSeconds;
   }
 }
 
@@ -37,6 +41,7 @@ export function normalizeApiError(
   status: number,
   body: unknown,
   fallbackMessage = "Request failed.",
+  options?: { retryAfterSeconds?: number },
 ): ApiError {
   if (body && typeof body === "object") {
     const parsed = body as ApiErrorBody;
@@ -50,12 +55,21 @@ export function normalizeApiError(
       code: typeof parsed.error?.code === "string" ? parsed.error.code : undefined,
       requestId: typeof parsed.requestId === "string" ? parsed.requestId : undefined,
       details: body,
+      retryAfterSeconds: options?.retryAfterSeconds,
     });
   }
 
   if (typeof body === "string" && body.trim()) {
-    return new ApiError({ status, message: body.trim() });
+    return new ApiError({
+      status,
+      message: body.trim(),
+      retryAfterSeconds: options?.retryAfterSeconds,
+    });
   }
 
-  return new ApiError({ status, message: fallbackMessage });
+  return new ApiError({
+    status,
+    message: fallbackMessage,
+    retryAfterSeconds: options?.retryAfterSeconds,
+  });
 }

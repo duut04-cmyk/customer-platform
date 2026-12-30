@@ -18,9 +18,17 @@ function resolveAuthMode(value: string | null): AuthMode | null {
 
 type PublicPageShellProps = {
   children: ReactNode;
+  /** Pass false on launch-gated public routes before launch. */
+  showGuestActions?: boolean;
+  /** Pass false on launch-gated public routes before launch. */
+  showAccountActions?: boolean;
 };
 
-export default function PublicPageShell({ children }: PublicPageShellProps) {
+export default function PublicPageShell({
+  children,
+  showGuestActions = true,
+  showAccountActions = true,
+}: PublicPageShellProps) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const urlAuth = resolveAuthMode(searchParams.get("auth"));
@@ -55,9 +63,17 @@ export default function PublicPageShell({ children }: PublicPageShellProps) {
 
   return (
     <>
-      <Header onLogin={openLogin} onGetStarted={openSignup} />
+      <Header
+        onLogin={openLogin}
+        onGetStarted={openSignup}
+        showGuestActions={showGuestActions}
+      />
       <main className="min-h-[70vh] overflow-x-hidden bg-[#FFFBF5]">{children}</main>
-      <Footer onLogin={openLogin} onGetStarted={openSignup} />
+      <Footer
+        onLogin={openLogin}
+        onGetStarted={openSignup}
+        showAccountActions={showAccountActions}
+      />
       <AuthModal
         mode={authMode}
         onClose={closeAuth}

@@ -20,4 +20,18 @@ describe("normalizeApiError", () => {
     const error = normalizeApiError(500, "Server exploded");
     expect(error.message).toBe("Server exploded");
   });
+
+  it("preserves optional Retry-After seconds metadata", () => {
+    const error = normalizeApiError(
+      429,
+      {
+        success: false,
+        error: { code: "RATE_LIMIT_EXCEEDED", message: "Too many requests." },
+      },
+      "Request failed.",
+      { retryAfterSeconds: 30 },
+    );
+
+    expect(error.retryAfterSeconds).toBe(30);
+  });
 });
