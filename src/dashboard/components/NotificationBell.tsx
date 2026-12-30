@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import Button from "@/common/components/Button";
 import {
@@ -34,19 +35,51 @@ export default function NotificationBell() {
   const [open, setOpen] = useState(false);
   const [notifications, setNotifications] = useState(MOCK_NOTIFICATIONS);
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [menuPosition, setMenuPosition] = useState<{
+    top: number;
+    right: number;
+  } | null>(null);
   const menuRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
   const unreadCount = notifications.filter((item) => !item.read).length;
   const selected = notifications.find((item) => item.id === selectedId) ?? null;
+
+  const updateMenuPosition = useCallback(() => {
+    const trigger = menuRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const menuWidth = Math.min(360, Math.max(0, viewportWidth - 32));
+    const preferredRight = viewportWidth - rect.right;
+    const maxRight = viewportWidth - 16 - menuWidth;
+    setMenuPosition({
+      top: rect.bottom + 8,
+      right: Math.max(16, Math.min(preferredRight, maxRight)),
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!open) return;
+    updateMenuPosition();
+    window.addEventListener("resize", updateMenuPosition);
+    window.addEventListener("scroll", updateMenuPosition, true);
+    return () => {
+      window.removeEventListener("resize", updateMenuPosition);
+      window.removeEventListener("scroll", updateMenuPosition, true);
+    };
+  }, [open, updateMenuPosition]);
 
   useEffect(() => {
     if (!open) return;
 
     const handleClickOutside = (event: MouseEvent) => {
-      if (menuRef.current && !menuRef.current.contains(event.target as Node)) {
-        setOpen(false);
-        setSelectedId(null);
+      const target = event.target as Node;
+      if (menuRef.current?.contains(target) || dropdownRef.current?.contains(target)) {
+        return;
       }
+      setOpen(false);
+      setSelectedId(null);
     };
 
     const handleEscape = (event: KeyboardEvent) => {
@@ -118,106 +151,113 @@ export default function NotificationBell() {
         )}
       </button>
 
-      {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-50 w-[min(100vw-2rem,360px)] overflow-hidden rounded-xl border border-border bg-background shadow-md">
-          {!selected ? (
-            <>
-              <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
-                <h2 className="text-body font-bold text-foreground">Notifications</h2>
-                {unreadCount > 0 && (
-                  <button
-                    type="button"
-                    className="cursor-pointer text-caption font-semibold text-accent hover:text-accent/80"
-                    onClick={markAllAsRead}
-                  >
-                    Mark all read
-                  </button>
-                )}
-              </div>
-
-              <ul className="max-h-80 overflow-y-auto py-1" role="list">
-                {notifications.length === 0 ? (
-                  <li className="px-4 py-8 text-center text-small text-muted-foreground">
-                    No notifications yet.
-                  </li>
-                ) : (
-                  notifications.map((notification) => (
-                    <li key={notification.id}>
-                      <button
-                        type="button"
-                        className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface/60 ${
-                          !notification.read ? "bg-surface/30" : ""
-                        }`}
-                        onClick={() => handleSelect(notification)}
-                      >
-                        <NotificationIcon type={notification.type} />
-                        <span className="min-w-0 flex-1">
-                          <span
-                            className={`block text-small ${notification.read ? "font-medium text-foreground" : "font-semibold text-foreground"}`}
-                          >
-                            {notification.title}
-                          </span>
-                          <span className="mt-0.5 block truncate text-caption text-muted-foreground">
-                            {notification.body}
-                          </span>
-                          <span className="mt-1 block text-caption text-muted-foreground">
-                            {formatNotificationTime(notification.createdAt)}
-                          </span>
-                        </span>
-                        {!notification.read && (
-                          <span
-                            className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent"
-                            aria-label="Unread"
-                          />
-                        )}
-                      </button>
-                    </li>
-                  ))
-                )}
-              </ul>
-            </>
-          ) : (
-            <div className="p-4">
-              <button
-                type="button"
-                className="mb-4 inline-flex cursor-pointer items-center gap-1.5 text-caption font-semibold text-muted-foreground hover:text-foreground"
-                onClick={() => setSelectedId(null)}
-              >
-                <IconArrowLeft className="h-3.5 w-3.5" />
-                Back to notifications
-              </button>
-
-              <div className="flex items-start gap-3">
-                <NotificationIcon type={selected.type} />
-                <div className="min-w-0 flex-1">
-                  <h3 className="text-body font-bold text-foreground">
-                    {selected.title}
-                  </h3>
-                  <p className="mt-2 text-small leading-relaxed text-muted-foreground">
-                    {selected.body}
-                  </p>
-                  <p className="mt-3 text-caption text-muted-foreground">
-                    {formatNotificationTime(selected.createdAt)}
-                  </p>
-                  {selected.deliveryId && (
-                    <p className="mt-1 text-caption font-medium text-foreground">
-                      Delivery ID: {selected.deliveryId}
-                    </p>
+      {open &&
+        menuPosition &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            className="fixed z-[100] w-[min(360px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-border bg-background shadow-md"
+            style={{ top: menuPosition.top, right: menuPosition.right }}
+          >
+            {!selected ? (
+              <>
+                <div className="flex items-center justify-between gap-2 border-b border-border px-4 py-3">
+                  <h2 className="text-body font-bold text-foreground">Notifications</h2>
+                  {unreadCount > 0 && (
+                    <button
+                      type="button"
+                      className="cursor-pointer text-caption font-semibold text-accent hover:text-accent/80"
+                      onClick={markAllAsRead}
+                    >
+                      Mark all read
+                    </button>
                   )}
                 </div>
-              </div>
 
-              <Button
-                type="button"
-                className="mt-5 h-10 w-full rounded-[6px] text-small font-semibold"
-                onClick={handleOpenNotification}
-              >
-                {selected.deliveryId ? "View delivery" : "Open"}
-              </Button>
-            </div>
-          )}
-        </div>
-      )}
+                <ul className="max-h-80 overflow-y-auto py-1" role="list">
+                  {notifications.length === 0 ? (
+                    <li className="px-4 py-8 text-center text-small text-muted-foreground">
+                      No notifications yet.
+                    </li>
+                  ) : (
+                    notifications.map((notification) => (
+                      <li key={notification.id}>
+                        <button
+                          type="button"
+                          className={`flex w-full cursor-pointer items-start gap-3 px-4 py-3 text-left transition-colors hover:bg-surface/60 ${
+                            !notification.read ? "bg-surface/30" : ""
+                          }`}
+                          onClick={() => handleSelect(notification)}
+                        >
+                          <NotificationIcon type={notification.type} />
+                          <span className="min-w-0 flex-1">
+                            <span
+                              className={`block text-small ${notification.read ? "font-medium text-foreground" : "font-semibold text-foreground"}`}
+                            >
+                              {notification.title}
+                            </span>
+                            <span className="mt-0.5 block truncate text-caption text-muted-foreground">
+                              {notification.body}
+                            </span>
+                            <span className="mt-1 block text-caption text-muted-foreground">
+                              {formatNotificationTime(notification.createdAt)}
+                            </span>
+                          </span>
+                          {!notification.read && (
+                            <span
+                              className="mt-2 h-2 w-2 shrink-0 rounded-full bg-accent"
+                              aria-label="Unread"
+                            />
+                          )}
+                        </button>
+                      </li>
+                    ))
+                  )}
+                </ul>
+              </>
+            ) : (
+              <div className="p-4">
+                <button
+                  type="button"
+                  className="mb-4 inline-flex cursor-pointer items-center gap-1.5 text-caption font-semibold text-muted-foreground hover:text-foreground"
+                  onClick={() => setSelectedId(null)}
+                >
+                  <IconArrowLeft className="h-3.5 w-3.5" />
+                  Back to notifications
+                </button>
+
+                <div className="flex items-start gap-3">
+                  <NotificationIcon type={selected.type} />
+                  <div className="min-w-0 flex-1">
+                    <h3 className="text-body font-bold text-foreground">
+                      {selected.title}
+                    </h3>
+                    <p className="mt-2 text-small leading-relaxed text-muted-foreground">
+                      {selected.body}
+                    </p>
+                    <p className="mt-3 text-caption text-muted-foreground">
+                      {formatNotificationTime(selected.createdAt)}
+                    </p>
+                    {selected.deliveryId && (
+                      <p className="mt-1 text-caption font-medium text-foreground">
+                        Delivery ID: {selected.deliveryId}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <Button
+                  type="button"
+                  className="mt-5 h-10 w-full rounded-[6px] text-small font-semibold"
+                  onClick={handleOpenNotification}
+                >
+                  {selected.deliveryId ? "View delivery" : "Open"}
+                </Button>
+              </div>
+            )}
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

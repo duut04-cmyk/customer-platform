@@ -85,8 +85,8 @@ function formatAvailabilityLabel(option: CustomerSelectedOptionDto): string {
 function mapSelectedOptionToRecommendation(
   option: CustomerSelectedOptionDto,
 ): DeliveryRecommendation {
-  const thirdPartyCharge = option.quote.amount;
   const pricing = deliveryPricingFromQuote(option.quote);
+  const thirdPartyCharge = pricing.thirdPartyCharge;
   const etaLabel = option.estimatedDeliveryAt
     ? new Date(option.estimatedDeliveryAt).toLocaleString("en-IN", {
         dateStyle: "medium",

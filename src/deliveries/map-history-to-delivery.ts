@@ -9,7 +9,7 @@ import {
   toCustomerServiceName,
   toCustomerServiceType,
 } from "@/utils/customerServiceLabels";
-import { calculateDeliveryPricing } from "./pricing";
+import { deliveryPricingFromQuote, type DeliveryPricing } from "./pricing";
 import {
   buildDetailTimelineFromHistory,
   buildTrackingEventsFromHistory,
@@ -147,15 +147,43 @@ function resolveProviderCode(history: DeliveryHistoryDetail): string | undefined
   );
 }
 
+function resolveHistoryPricing(
+  history: DeliveryHistoryDetail,
+): DeliveryPricing | undefined {
+  const breakdown = history.payment?.pricingBreakdown;
+  if (
+    breakdown &&
+    Number.isFinite(breakdown.providerQuoteAmount) &&
+    breakdown.providerQuoteAmount > 0
+  ) {
+    return {
+      thirdPartyCharge: breakdown.providerQuoteAmount,
+      platformFeePercent: breakdown.platformFeePercent,
+      platformFeeAmount: breakdown.platformFeeAmount,
+      subtotal: breakdown.subtotal,
+      gstPercent: breakdown.gstPercent,
+      gstAmount: breakdown.gstAmount,
+      total: breakdown.customerPayableAmount,
+    };
+  }
+
+  const quoteCandidates = [
+    history.booking?.quote,
+    history.orchestration?.selectedOption?.quote,
+  ];
+  for (const quote of quoteCandidates) {
+    if (!quote || !Number.isFinite(quote.amount) || quote.amount <= 0) continue;
+    const pricing = deliveryPricingFromQuote(quote);
+    if (pricing.total > 0) return pricing;
+  }
+  return undefined;
+}
+
 export function mapHistoryToDelivery(history: DeliveryHistoryDetail): Delivery {
   const frontendStatus = mapBackendStatusToFrontend(history.delivery.status);
   const pickupLoc = splitCityFromAddress(history.pickup.addressText);
   const dropLoc = splitCityFromAddress(history.drop.addressText);
-  const quoteAmount =
-    history.booking?.quote.amount ??
-    history.orchestration?.selectedOption?.quote.amount ??
-    0;
-  const pricing = quoteAmount > 0 ? calculateDeliveryPricing(quoteAmount) : undefined;
+  const pricing = resolveHistoryPricing(history);
   const driver = mapDriver(history.driver, frontendStatus);
   const latest = history.tracking.latest;
   const serviceCode = resolveServiceCode(history);
@@ -227,7 +255,7 @@ export function mapHistoryToDelivery(history: DeliveryHistoryDetail): Delivery {
     timeline,
     detailTimeline,
     selectedService: toCustomerServiceName(),
-    thirdPartyCharge: quoteAmount || undefined,
+    thirdPartyCharge: pricing?.thirdPartyCharge,
     pricing,
     driver,
     specialInstructions: history.delivery.specialInstructions ?? undefined,

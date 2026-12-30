@@ -1,5 +1,6 @@
 import { googleLogin } from "@/api/auth";
 import { establishCustomerSession } from "@/auth/establishSession";
+import { sanitizeInternalRedirect } from "@/lib/security/redirects";
 
 type AuthRouter = {
   push: (href: string) => void;
@@ -15,5 +16,5 @@ export async function completeGoogleLogin(
   const response = await googleLogin({ credential });
   establishCustomerSession(response.data, response.data.user);
   onAuthSuccess?.();
-  router.replace(redirectTo);
+  router.replace(sanitizeInternalRedirect(redirectTo, "/dashboard"));
 }

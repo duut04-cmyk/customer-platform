@@ -9,12 +9,19 @@ import {
   clearCheckoutDeliveryId,
   readCheckoutDeliveryId,
 } from "@/lib/payments/checkout-delivery-id";
+import { isValidUuid } from "@/lib/security/uuid";
 
 export default function CheckoutSuccessView() {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const queryDeliveryId = searchParams.get("deliveryId")?.trim() || null;
-  const [storedDeliveryId] = useState<string | null>(() => readCheckoutDeliveryId());
+  const rawQueryDeliveryId = searchParams.get("deliveryId")?.trim() || null;
+  const queryDeliveryId = isValidUuid(rawQueryDeliveryId)
+    ? rawQueryDeliveryId.trim()
+    : null;
+  const [storedDeliveryId] = useState<string | null>(() => {
+    const stored = readCheckoutDeliveryId();
+    return isValidUuid(stored) ? stored.trim() : null;
+  });
 
   const deliveryId = queryDeliveryId ?? storedDeliveryId;
 

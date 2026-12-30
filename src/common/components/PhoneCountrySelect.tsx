@@ -1,6 +1,14 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState, type ElementType } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ElementType,
+} from "react";
+import { createPortal } from "react-dom";
 import { getCountryCallingCode, type Country } from "react-phone-number-input";
 import { IconChevronDown } from "@/dashboard/components/icons";
 
@@ -52,10 +60,48 @@ export default function PhoneCountrySelect({
 }: PhoneCountrySelectProps) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [menuPosition, setMenuPosition] = useState<{
+    top?: number;
+    bottom?: number;
+    left: number;
+    width: number;
+    maxHeight: number;
+  } | null>(null);
   const containerRef = useRef<HTMLDivElement>(null);
+  const dropdownRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const isDisabled = disabled || readOnly;
+
+  const updateMenuPosition = useCallback(() => {
+    const trigger = containerRef.current;
+    if (!trigger) return;
+    const rect = trigger.getBoundingClientRect();
+    const viewportWidth = window.innerWidth;
+    const viewportHeight = window.innerHeight;
+    const width = Math.min(288, Math.max(0, viewportWidth - 32));
+    const left = Math.max(16, Math.min(rect.left, viewportWidth - 16 - width));
+    const spaceAbove = Math.max(0, rect.top - 8);
+    const spaceBelow = Math.max(0, viewportHeight - rect.bottom - 8);
+    const placeAbove = spaceAbove >= spaceBelow;
+    const maxHeight = Math.min(280, placeAbove ? spaceAbove : spaceBelow);
+
+    setMenuPosition(
+      placeAbove
+        ? {
+            bottom: viewportHeight - rect.top + 4,
+            left,
+            width,
+            maxHeight,
+          }
+        : {
+            top: rect.bottom + 4,
+            left,
+            width,
+            maxHeight,
+          },
+    );
+  }, []);
 
   const selectableOptions = useMemo(
     () => options.filter((option) => !option.divider),
@@ -74,32 +120,40 @@ export default function PhoneCountrySelect({
   useEffect(() => {
     if (!open) return;
 
-    searchRef.current?.focus();
+    updateMenuPosition();
+    searchRef.current?.focus({ preventScroll: true });
 
     function handleClickOutside(event: MouseEvent) {
+      const target = event.target as Node;
       if (
-        containerRef.current &&
-        !containerRef.current.contains(event.target as Node)
+        containerRef.current?.contains(target) ||
+        dropdownRef.current?.contains(target)
       ) {
-        setOpen(false);
-        onBlur?.();
+        return;
       }
+      setOpen(false);
+      onBlur?.();
     }
 
     function handleEscape(event: KeyboardEvent) {
       if (event.key === "Escape") {
+        event.stopPropagation();
         setOpen(false);
         onBlur?.();
       }
     }
 
+    window.addEventListener("resize", updateMenuPosition);
+    window.addEventListener("scroll", updateMenuPosition, true);
     document.addEventListener("mousedown", handleClickOutside);
-    document.addEventListener("keydown", handleEscape);
+    document.addEventListener("keydown", handleEscape, true);
     return () => {
+      window.removeEventListener("resize", updateMenuPosition);
+      window.removeEventListener("scroll", updateMenuPosition, true);
       document.removeEventListener("mousedown", handleClickOutside);
-      document.removeEventListener("keydown", handleEscape);
+      document.removeEventListener("keydown", handleEscape, true);
     };
-  }, [open, onBlur]);
+  }, [open, onBlur, updateMenuPosition]);
 
   function handleToggle() {
     if (isDisabled) return;
@@ -111,6 +165,7 @@ export default function PhoneCountrySelect({
       return;
     }
 
+    updateMenuPosition();
     setOpen(true);
     onFocus?.();
   }
@@ -139,63 +194,77 @@ export default function PhoneCountrySelect({
         />
       </button>
 
-      {open ? (
-        <div className="absolute bottom-full left-0 z-50 mb-1 w-72 overflow-hidden rounded-[4px] border border-border bg-background shadow-md">
-          <div className="border-b border-border p-2">
-            <input
-              ref={searchRef}
-              type="search"
-              value={query}
-              onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search country..."
-              className="h-9 w-full rounded-[4px] border border-border bg-background px-3 text-small text-foreground placeholder:text-muted-foreground outline-none focus:border-border focus:outline-none focus:ring-0"
-            />
-          </div>
-
-          <ul
-            role="listbox"
-            aria-label={ariaLabel}
-            className="max-h-56 overflow-y-auto py-1"
+      {open &&
+        menuPosition &&
+        createPortal(
+          <div
+            ref={dropdownRef}
+            className="fixed z-[100] flex flex-col overflow-hidden rounded-[4px] border border-border bg-background shadow-md"
+            style={{
+              ...(menuPosition.top !== undefined
+                ? { top: menuPosition.top }
+                : { bottom: menuPosition.bottom }),
+              left: menuPosition.left,
+              width: menuPosition.width,
+              maxHeight: menuPosition.maxHeight,
+            }}
           >
-            {filteredOptions.length === 0 ? (
-              <li className="px-3 py-2 text-small text-muted-foreground">
-                No countries found
-              </li>
-            ) : (
-              filteredOptions.map((option) => {
-                const selected = option.value === value;
-                const callingCode = getCallingCode(option.value);
+            <div className="shrink-0 border-b border-border p-2">
+              <input
+                ref={searchRef}
+                type="search"
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="Search country..."
+                className="h-9 w-full rounded-[4px] border border-border bg-background px-3 text-small text-foreground placeholder:text-muted-foreground outline-none focus:border-border focus:outline-none focus:ring-0"
+              />
+            </div>
 
-                return (
-                  <li
-                    key={option.value ?? "international"}
-                    role="option"
-                    aria-selected={selected}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => handleSelect(option.value)}
-                      className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-small transition-colors hover:bg-surface ${
-                        selected
-                          ? "bg-surface-accent font-semibold text-accent"
-                          : "text-foreground"
-                      }`}
+            <ul
+              role="listbox"
+              aria-label={ariaLabel}
+              className="min-h-0 max-h-56 flex-1 overflow-y-auto py-1"
+            >
+              {filteredOptions.length === 0 ? (
+                <li className="px-3 py-2 text-small text-muted-foreground">
+                  No countries found
+                </li>
+              ) : (
+                filteredOptions.map((option) => {
+                  const selected = option.value === value;
+                  const callingCode = getCallingCode(option.value);
+
+                  return (
+                    <li
+                      key={option.value ?? "international"}
+                      role="option"
+                      aria-selected={selected}
                     >
-                      <Icon country={option.value} aria-hidden label={option.label} />
-                      <span className="min-w-0 flex-1 truncate">{option.label}</span>
-                      {callingCode ? (
-                        <span className="shrink-0 text-muted-foreground">
-                          {callingCode}
-                        </span>
-                      ) : null}
-                    </button>
-                  </li>
-                );
-              })
-            )}
-          </ul>
-        </div>
-      ) : null}
+                      <button
+                        type="button"
+                        onClick={() => handleSelect(option.value)}
+                        className={`flex w-full cursor-pointer items-center gap-2 px-3 py-2 text-left text-small transition-colors hover:bg-surface ${
+                          selected
+                            ? "bg-surface-accent font-semibold text-accent"
+                            : "text-foreground"
+                        }`}
+                      >
+                        <Icon country={option.value} aria-hidden label={option.label} />
+                        <span className="min-w-0 flex-1 truncate">{option.label}</span>
+                        {callingCode ? (
+                          <span className="shrink-0 text-muted-foreground">
+                            {callingCode}
+                          </span>
+                        ) : null}
+                      </button>
+                    </li>
+                  );
+                })
+              )}
+            </ul>
+          </div>,
+          document.body,
+        )}
     </div>
   );
 }

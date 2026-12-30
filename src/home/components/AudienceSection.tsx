@@ -1,12 +1,18 @@
 "use client";
 
 import type { ReactNode } from "react";
+import Link from "next/link";
 import Button from "@/common/components/Button";
+import { WAITLIST_PATH } from "@/waitlist/paths";
 import { ArrowRightIcon } from "./icons";
 
 type AudienceSectionProps = {
   onGetStarted?: () => void;
+  isPostLaunch?: boolean;
 };
+
+const waitlistCtaClassName =
+  "inline-flex h-11 items-center justify-center gap-2 rounded-pill bg-accent px-6 text-small font-semibold text-accent-foreground shadow-[0_6px_16px_-6px_rgba(255,107,10,0.4)] transition-colors duration-150 hover:bg-[var(--color-saffron-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-12 md:text-body";
 
 function BagIllustration() {
   return (
@@ -165,6 +171,7 @@ function AudienceCard({
   heading,
   description,
   onCta,
+  isPostLaunch,
   illustration,
 }: {
   id: string;
@@ -172,6 +179,7 @@ function AudienceCard({
   heading: string;
   description: string;
   onCta?: () => void;
+  isPostLaunch: boolean;
   illustration: ReactNode;
 }) {
   return (
@@ -201,20 +209,30 @@ function AudienceCard({
           {description}
         </p>
         <div className="mt-6">
-          <Button
-            className="h-11 gap-2 px-6 text-small font-semibold shadow-[0_6px_16px_-6px_rgba(255,107,10,0.4)] md:h-12 md:text-body"
-            onClick={onCta}
-          >
-            Get started
-            <ArrowRightIcon />
-          </Button>
+          {isPostLaunch ? (
+            <Button
+              className="h-11 gap-2 px-6 text-small font-semibold shadow-[0_6px_16px_-6px_rgba(255,107,10,0.4)] md:h-12 md:text-body"
+              onClick={onCta}
+            >
+              Get started
+              <ArrowRightIcon />
+            </Button>
+          ) : (
+            <Link href={WAITLIST_PATH} className={waitlistCtaClassName}>
+              Join the Waitlist
+              <ArrowRightIcon />
+            </Link>
+          )}
         </div>
       </div>
     </article>
   );
 }
 
-export default function AudienceSection({ onGetStarted }: AudienceSectionProps) {
+export default function AudienceSection({
+  onGetStarted,
+  isPostLaunch = false,
+}: AudienceSectionProps) {
   return (
     <section className="bg-[#FFFBF5] py-14 sm:py-16 md:py-20">
       <div className="site-content">
@@ -245,6 +263,7 @@ export default function AudienceSection({ onGetStarted }: AudienceSectionProps) 
             heading="Send from home or anywhere in the city."
             description="Deliver packages, gifts and everyday items to friends, family, offices and other supported destinations."
             onCta={onGetStarted}
+            isPostLaunch={isPostLaunch}
             illustration={<BagIllustration />}
           />
           <AudienceCard
@@ -253,6 +272,7 @@ export default function AudienceSection({ onGetStarted }: AudienceSectionProps) 
             heading="Deliver more simply with Doot."
             description="Arrange deliveries from your shop or business location to customers and other supported destinations through one connected platform."
             onCta={onGetStarted}
+            isPostLaunch={isPostLaunch}
             illustration={<StoreIllustration />}
           />
         </div>

@@ -1,3 +1,4 @@
+import { isValidUuid } from "@/lib/security/uuid";
 import { CREATE_DELIVERY_PATH } from "./paths";
 
 export type CreateDeliveryUrlPhase = "quote" | "booking" | "confirmed";
@@ -21,7 +22,8 @@ export function parseCreateDeliverySearchParams(searchParams: URLSearchParams): 
   deliveryId: string | null;
   phase: CreateDeliveryUrlPhase | null;
 } {
-  const deliveryId = searchParams.get("deliveryId")?.trim() || null;
+  const rawDeliveryId = searchParams.get("deliveryId")?.trim() || null;
+  const deliveryId = isValidUuid(rawDeliveryId) ? rawDeliveryId : null;
   const rawPhase = searchParams.get("phase")?.trim();
   const phase =
     rawPhase === "booking" || rawPhase === "confirmed" || rawPhase === "quote"

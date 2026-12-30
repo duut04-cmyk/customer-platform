@@ -135,18 +135,18 @@ export default function DeliverySummaryHeroCard({
     <>
       <section className="overflow-hidden rounded-xl border border-border bg-background shadow-sm">
         <div className="space-y-5 p-5 md:p-6">
-          <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+          <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
             <div className="min-w-0 flex-1 space-y-3">
               <StatusBadge delivery={delivery} />
               <div>
-                <h2 className="text-heading font-bold tracking-tight text-foreground md:text-heading-md">
+                <h2 className="whitespace-nowrap text-heading font-bold tracking-tight text-foreground md:text-heading-md">
                   {getDeliveryDisplayReference(delivery)}
                 </h2>
                 <p className="mt-1 text-small text-muted-foreground">{bookedLine}</p>
               </div>
             </div>
 
-            <div className="flex w-full shrink-0 flex-col gap-2 sm:w-auto sm:min-w-[200px]">
+            <div className="flex w-full min-w-0 flex-col gap-2 lg:w-[42%] lg:max-w-[700px] lg:shrink-0 xl:w-[44%] 2xl:w-[45%]">
               <div className="flex min-w-0 items-start gap-3 rounded-lg border border-blue-100 bg-blue-50/60 px-3 py-2.5">
                 {partner.letter !== "?" && (
                   <span

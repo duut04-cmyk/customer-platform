@@ -1,8 +1,8 @@
 "use client";
 
+import type { ReactNode } from "react";
 import Button from "@/common/components/Button";
 import { ArrowRightIcon, LocationPinIcon, PlayIcon, ShieldCheckIcon } from "./icons";
-import HeroDeliveryIllustration from "./HeroDeliveryIllustration";
 
 function BoltIcon({ className = "h-5 w-5" }: { className?: string }) {
   return (
@@ -24,51 +24,89 @@ const benefits = [
 ] as const;
 
 const secondaryLinkClassName =
-  "inline-flex h-12 cursor-pointer items-center justify-center gap-2.5 rounded-pill border border-border bg-white px-5 text-small font-semibold text-foreground shadow-sm transition-colors duration-150 hover:bg-surface focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/30 md:h-[3.25rem] md:px-6 md:text-body";
+  "inline-flex h-12 w-full cursor-pointer items-center justify-center gap-2.5 rounded-[12px] border border-border bg-white/80 px-5 text-small font-semibold text-foreground shadow-sm backdrop-blur-sm transition-colors duration-150 hover:bg-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-foreground/30 sm:w-auto md:h-[3.25rem] md:px-6 md:text-body";
 
-export default function Hero({ onGetStarted }: { onGetStarted?: () => void }) {
+type HeroProps = {
+  onGetStarted?: () => void;
+  isPostLaunch?: boolean;
+  /** Immediate below-copy hero panel (the pre-launch launch card). */
+  children?: ReactNode;
+};
+
+export default function Hero({
+  onGetStarted,
+  isPostLaunch = false,
+  children,
+}: HeroProps) {
   return (
-    <section id="home" className="scroll-mt-20 overflow-x-hidden bg-[#FFFBF5]">
-      <div className="site-content grid grid-cols-1 items-center gap-8 py-10 sm:gap-10 sm:py-12 md:py-14 lg:min-h-[min(72vh,720px)] lg:grid-cols-[minmax(0,46%)_minmax(0,54%)] lg:gap-x-10 lg:gap-y-0 lg:py-16 xl:gap-x-14 xl:py-20">
-        {/* Headline block */}
-        <div className="space-y-4 text-center md:space-y-5 lg:col-start-1 lg:row-start-1 lg:text-left">
-          <p className="text-[0.6875rem] font-bold uppercase tracking-[0.2em] text-accent md:text-caption md:tracking-[0.22em]">
+    <section id="home" className="relative scroll-mt-20 overflow-x-hidden bg-[#FFF9F3]">
+      {/* Ambient hero atmosphere */}
+      <div
+        className="pointer-events-none absolute inset-0 overflow-hidden"
+        aria-hidden="true"
+      >
+        <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,#FFFFFF_0%,rgba(255,249,243,0.92)_42%,rgba(255,246,237,0.7)_100%)]" />
+        <div className="home-glow absolute -left-28 -top-32 h-[24rem] w-[24rem] rounded-full bg-[radial-gradient(circle,rgba(255,107,10,0.22)_0%,rgba(255,107,10,0)_68%)] blur-2xl" />
+        <div className="home-glow home-glow-delayed absolute -right-24 top-16 h-[26rem] w-[26rem] rounded-full bg-[radial-gradient(circle,rgba(255,107,10,0.18)_0%,rgba(255,107,10,0)_68%)] blur-2xl" />
+        <div className="absolute inset-0 bg-[radial-gradient(rgba(23,23,23,0.055)_1px,transparent_1px)] [background-size:26px_26px] [mask-image:radial-gradient(ellipse_at_top,rgba(0,0,0,0.65),transparent_72%)]" />
+        <svg
+          className="absolute inset-x-0 top-0 h-full w-full opacity-[0.16]"
+          viewBox="0 0 1440 620"
+          preserveAspectRatio="none"
+        >
+          <path
+            className="home-route-path"
+            d="M-40 220 C 220 80, 390 240, 630 150 S 1020 50, 1280 180 S 1510 240, 1540 90"
+            fill="none"
+            stroke="#FF6B0A"
+            strokeWidth="2"
+            strokeLinecap="round"
+          />
+          <circle cx="630" cy="150" r="6" fill="#FF6B0A" opacity="0.6" />
+          <circle cx="1280" cy="180" r="6" fill="#FF6B0A" opacity="0.6" />
+        </svg>
+      </div>
+
+      <div className="site-content relative z-10 flex flex-col items-center pb-8 pt-3 sm:pt-6 md:pb-12 md:pt-7 lg:pb-14 lg:pt-9">
+        <div className="mx-auto w-full max-w-4xl text-center">
+          <p className="home-enter inline-flex items-center gap-2 rounded-full border border-accent/20 bg-white/80 px-3 py-1 text-[0.5625rem] font-bold uppercase leading-none tracking-[0.18em] text-accent shadow-[0_8px_24px_-16px_rgba(255,107,10,0.7)] backdrop-blur-sm sm:text-[0.6875rem]">
+            <span
+              className="h-1.5 w-1.5 rounded-full bg-accent shadow-[0_0_0_3px_rgba(255,107,10,0.16)]"
+              aria-hidden="true"
+            />
             Local delivery, simplified
           </p>
-          <h1 className="text-[2.125rem] font-bold leading-[1.08] tracking-tight text-foreground sm:text-[2.5rem] md:text-[3rem] lg:text-[3.25rem] xl:text-[3.5rem]">
-            Send anything locally. We&apos;ll handle the{" "}
-            <span className="text-accent">delivery.</span>
+
+          <h1 className="home-enter home-enter-delay-1 mx-auto mt-1.5 max-w-4xl text-[1.65rem] font-bold leading-[1.03] tracking-[-0.04em] text-foreground min-[360px]:text-[1.9rem] sm:mt-3 sm:text-[2.4rem] md:text-[2.85rem] lg:text-[3.25rem] xl:text-[3.5rem]">
+            Your city. Your deliveries.
+            <span className="mt-0.5 block">
+              One{" "}
+              <span className="relative inline-block text-accent">
+                simpler way.
+                <span
+                  className="absolute -bottom-1 left-0 h-1 w-full rounded-full bg-accent/25"
+                  aria-hidden="true"
+                />
+              </span>
+            </span>
           </h1>
-          <p className="mx-auto max-w-md text-[0.9375rem] font-medium leading-relaxed text-muted-foreground sm:text-body md:max-w-lg lg:mx-0 lg:text-body-lg">
-            From your home or business to another address in your city. Get a delivery
-            quote and let Doot select the best available logistics partner for you.
+
+          <p className="home-enter home-enter-delay-2 mx-auto mt-1.5 max-w-xl text-[0.77rem] font-medium leading-relaxed text-muted-foreground min-[360px]:text-[0.8125rem] sm:mt-3 sm:text-small md:text-body">
+            Send anything locally. Get a clear quote, book in minutes, and track every
+            delivery.
           </p>
         </div>
 
-        {/* Visual — under headline on mobile; right column on desktop */}
-        <figure className="mx-auto w-full min-w-0 max-w-md lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mx-0 lg:max-w-none lg:self-center">
-          <HeroDeliveryIllustration ariaLabel="Phone map connecting pickup to delivery through Doot" />
-        </figure>
+        {children ? (
+          <div className="home-card-enter mt-2.5 w-full sm:mt-5 lg:mt-6">
+            {children}
+          </div>
+        ) : null}
 
-        {/* Benefits + CTAs */}
-        <div className="space-y-6 text-center lg:col-start-1 lg:row-start-2 lg:space-y-7 lg:text-left">
-          <ul className="mx-auto grid max-w-md grid-cols-1 gap-3 text-left sm:grid-cols-2 sm:gap-x-5 sm:gap-y-3.5 lg:mx-0 lg:max-w-none">
-            {benefits.map(({ label, Icon }) => (
-              <li
-                key={label}
-                className="flex items-center gap-2.5 text-small font-medium text-foreground/85 sm:text-[0.9375rem]"
-              >
-                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-surface-accent text-accent ring-1 ring-accent/10">
-                  <Icon className="h-[1.125rem] w-[1.125rem]" />
-                </span>
-                <span>{label}</span>
-              </li>
-            ))}
-          </ul>
-
-          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-center lg:justify-start">
+        {isPostLaunch ? (
+          <div className="home-enter home-enter-delay-2 mt-6 flex w-full max-w-md flex-col items-center justify-center gap-3 sm:mt-8 sm:w-auto sm:max-w-none sm:flex-row">
             <Button
-              className="h-12 gap-2 px-8 text-body font-semibold shadow-[0_8px_20px_-6px_rgba(255,107,10,0.45)] md:h-[3.25rem]"
+              className="h-12 w-full gap-2 px-8 text-body font-bold shadow-[0_10px_26px_-8px_rgba(255,107,10,0.55)] sm:w-auto md:h-[3.25rem]"
               onClick={onGetStarted}
             >
               Get started
@@ -81,7 +119,25 @@ export default function Hero({ onGetStarted }: { onGetStarted?: () => void }) {
               How it works
             </a>
           </div>
-        </div>
+        ) : null}
+
+        <ul
+          className={`mx-auto mt-5 w-full max-w-3xl grid-cols-1 gap-2.5 text-left sm:mt-7 sm:grid-cols-3 sm:gap-3 ${
+            isPostLaunch ? "grid" : "hidden sm:grid"
+          }`}
+        >
+          {benefits.map(({ label, Icon }) => (
+            <li
+              key={label}
+              className="flex items-center justify-center gap-2.5 rounded-[14px] border border-border/70 bg-white/75 px-3 py-2.5 text-caption font-semibold text-foreground/80 shadow-[0_8px_24px_-18px_rgba(23,23,23,0.35)] backdrop-blur-sm sm:text-small"
+            >
+              <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-[10px] bg-surface-accent text-accent ring-1 ring-accent/10">
+                <Icon className="h-4 w-4" />
+              </span>
+              <span>{label}</span>
+            </li>
+          ))}
+        </ul>
       </div>
     </section>
   );

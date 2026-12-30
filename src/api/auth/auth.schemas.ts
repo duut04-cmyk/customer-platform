@@ -1,6 +1,10 @@
 import { z } from "zod";
 import { AUTH_OTP_LENGTH } from "./auth.constants";
 
+// Browser bundles include these schemas; disable Zod JIT compilation globally so
+// strict production CSP (no 'unsafe-eval') never triggers a blocked eval probe.
+z.config({ jitless: true });
+
 const countryCodeSchema = z
   .string()
   .trim()

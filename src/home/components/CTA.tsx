@@ -1,9 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import Button from "@/common/components/Button";
+import { WAITLIST_PATH } from "@/waitlist/paths";
 import { ArrowRightIcon } from "./icons";
 
-export default function CTA({ onGetStarted }: { onGetStarted?: () => void }) {
+const waitlistCtaClassName =
+  "inline-flex h-12 shrink-0 items-center justify-center gap-2 rounded-pill bg-accent px-8 text-body font-semibold text-accent-foreground shadow-[0_10px_28px_-8px_rgba(255,107,10,0.55)] transition-colors duration-150 hover:bg-[var(--color-saffron-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent md:h-[3.25rem] md:px-9";
+
+export default function CTA({
+  onGetStarted,
+  isPostLaunch = false,
+}: {
+  onGetStarted?: () => void;
+  isPostLaunch?: boolean;
+}) {
   return (
     <section
       id="get-started"
@@ -55,13 +66,20 @@ export default function CTA({ onGetStarted }: { onGetStarted?: () => void }) {
                 Local deliveries, without the unnecessary complexity.
               </p>
             </div>
-            <Button
-              className="h-12 shrink-0 gap-2 px-8 text-body font-semibold shadow-[0_10px_28px_-8px_rgba(255,107,10,0.55)] md:h-[3.25rem] md:px-9"
-              onClick={onGetStarted}
-            >
-              Get started
-              <ArrowRightIcon />
-            </Button>
+            {isPostLaunch ? (
+              <Button
+                className="h-12 shrink-0 gap-2 px-8 text-body font-semibold shadow-[0_10px_28px_-8px_rgba(255,107,10,0.55)] md:h-[3.25rem] md:px-9"
+                onClick={onGetStarted}
+              >
+                Get started
+                <ArrowRightIcon />
+              </Button>
+            ) : (
+              <Link href={WAITLIST_PATH} className={waitlistCtaClassName}>
+                Join the Waitlist
+                <ArrowRightIcon />
+              </Link>
+            )}
           </div>
         </div>
       </div>

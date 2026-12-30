@@ -8,7 +8,7 @@ import {
 import { ApiError } from "@/api/errors";
 import { normalizeOrchestrationResult } from "@/api/deliveries/orchestration-result";
 import type { BackendDeliveryStatus } from "@/api/deliveries/delivery.types";
-import { calculateDeliveryPricing } from "@/deliveries/pricing";
+import { deliveryPricingFromQuote } from "@/deliveries/pricing";
 import { deliveryRoutePath } from "@/deliveries/paths";
 import {
   toCustomerServiceName,
@@ -85,14 +85,16 @@ export async function restoreCreateDeliverySession(
         recommendation:
           recommendation ??
           (() => {
-            const thirdPartyCharge = bookingResponse.data.booking.quote.amount;
+            const pricing = deliveryPricingFromQuote(
+              bookingResponse.data.booking.quote,
+            );
             return {
               serviceId: bookingResponse.data.booking.providerCode,
               serviceName: toCustomerServiceName(),
-              thirdPartyCharge,
+              thirdPartyCharge: pricing.thirdPartyCharge,
               estimatedPickup: "Confirmed",
               estimatedDelivery: "Confirmed",
-              pricing: calculateDeliveryPricing(thirdPartyCharge),
+              pricing,
               tagline: "Booked delivery",
               serviceType: toCustomerServiceType(
                 bookingResponse.data.booking.serviceCode,

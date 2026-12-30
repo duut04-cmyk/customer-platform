@@ -1,6 +1,7 @@
 import "server-only";
 
 import { getApiBaseUrl } from "@/config/env";
+import { isValidUuid } from "@/lib/security/uuid";
 
 /** Matches backend GET /auth/me — `{ data: { user: { id, role, ... } } }`. */
 type MeResponse = {
@@ -36,9 +37,9 @@ export async function verifyCustomerBearer(
 
   const body = (await response.json()) as MeResponse;
   const user = body.data?.user;
-  if (!user?.id || user.role !== "CUSTOMER") {
+  if (!user?.id || !isValidUuid(user.id) || user.role !== "CUSTOMER") {
     return null;
   }
 
-  return user.id;
+  return user.id.trim();
 }

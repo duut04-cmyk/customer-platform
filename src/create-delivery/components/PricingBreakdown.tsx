@@ -1,9 +1,9 @@
-import {
-  DOOT_PLATFORM_FEE_PERCENT,
-  GST_PERCENT,
-  formatInr,
-  type DeliveryPricing,
-} from "@/deliveries/pricing";
+import { formatInr, type DeliveryPricing } from "@/deliveries/pricing";
+
+function formatPercent(value: number): string {
+  if (!Number.isFinite(value)) return "0";
+  return String(Math.round(value * 100) / 100);
+}
 
 type PricingBreakdownProps = {
   pricing: DeliveryPricing;
@@ -62,6 +62,8 @@ export default function PricingBreakdown({
 }: PricingBreakdownProps) {
   const isOrderSummary = variant === "order-summary";
   const resolvedHeading = isOrderSummary ? heading || "Order summary" : heading;
+  const feePercent = formatPercent(pricing.platformFeePercent);
+  const gstPercent = formatPercent(pricing.gstPercent);
 
   const content = (
     <>
@@ -94,19 +96,13 @@ export default function PricingBreakdown({
           value={formatInr(pricing.thirdPartyCharge)}
         />
         <PricingLine
-          label={
-            isOrderSummary
-              ? `Platform fee (${DOOT_PLATFORM_FEE_PERCENT}%)`
-              : "Doot platform fee"
-          }
-          helper={
-            isOrderSummary ? undefined : `${DOOT_PLATFORM_FEE_PERCENT}% platform fee`
-          }
+          label={isOrderSummary ? `Platform fee (${feePercent}%)` : "Doot platform fee"}
+          helper={isOrderSummary ? undefined : `${feePercent}% platform fee`}
           value={formatInr(pricing.platformFeeAmount)}
         />
         <PricingLine
           label="GST"
-          helper={isOrderSummary ? undefined : `${GST_PERCENT}% GST`}
+          helper={isOrderSummary ? undefined : `${gstPercent}% GST`}
           value={formatInr(pricing.gstAmount)}
         />
         {isOrderSummary ? (
@@ -123,8 +119,8 @@ export default function PricingBreakdown({
       {showNote && (
         <p className="mt-4 text-caption leading-relaxed text-muted-foreground">
           Nothing is booked until you confirm. The delivery charge is set by the
-          delivery partner. Doot adds a {DOOT_PLATFORM_FEE_PERCENT}% platform fee. GST
-          is calculated at {GST_PERCENT}%.
+          delivery partner. Doot adds a {feePercent}% platform fee. GST is calculated at{" "}
+          {gstPercent}%.
         </p>
       )}
     </>
