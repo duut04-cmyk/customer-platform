@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import WaitlistPageContent from "@/waitlist";
 import { WAITLIST_DISPLAY_COPY } from "@/waitlist/waitlistCopy";
 
-const waitlistDescription = `Join the Doot waitlist for updates ahead of our ${WAITLIST_DISPLAY_COPY.launchDate} (${WAITLIST_DISPLAY_COPY.launchDateTimeIst}) launch. Eligible waitlist registrants receive a ${WAITLIST_DISPLAY_COPY.promotionFeePercent}% platform fee for ${WAITLIST_DISPLAY_COPY.promotionPeriodIst}. Otherwise the ${WAITLIST_DISPLAY_COPY.regularFeeDescription} applies. Taxes: ${WAITLIST_DISPLAY_COPY.gstDescription}. Registration cutoff: ${WAITLIST_DISPLAY_COPY.cutoffDateTimeIst}.`;
+const waitlistDescription = `Join the Doot waitlist for updates ahead of our ${WAITLIST_DISPLAY_COPY.launchDate} launch. ${WAITLIST_DISPLAY_COPY.promotionOfferExplanation} Promotion period: ${WAITLIST_DISPLAY_COPY.promotionPeriodIst}. Otherwise the ${WAITLIST_DISPLAY_COPY.regularFeeDescription} applies. Taxes: ${WAITLIST_DISPLAY_COPY.gstDescription}. Registration cutoff: ${WAITLIST_DISPLAY_COPY.cutoffDateTimeIst}.`;
 
 export const metadata: Metadata = {
   title: "Join the Waitlist | Doot",

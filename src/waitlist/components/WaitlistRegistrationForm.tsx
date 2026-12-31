@@ -307,11 +307,11 @@ export default function WaitlistRegistrationForm() {
                     Doot launches {WAITLIST_DISPLAY_COPY.launchDate}.
                   </p>
                   <p className="mt-1.5">
-                    Watch for further launch updates. Eligible waitlist members receive
-                    a {WAITLIST_DISPLAY_COPY.promotionFeePercent}% platform fee during
-                    the promotion period, {WAITLIST_DISPLAY_COPY.promotionPeriodIst}.
-                    Joining the waitlist does not guarantee promotional eligibility;
-                    Doot determines eligibility. Otherwise the{" "}
+                    Watch for further launch updates.{" "}
+                    {WAITLIST_DISPLAY_COPY.promotionOfferExplanation} Promotion period:{" "}
+                    {WAITLIST_DISPLAY_COPY.promotionPeriodIst}. Joining the waitlist
+                    does not guarantee promotional eligibility; Doot determines
+                    eligibility. Otherwise the{" "}
                     {WAITLIST_DISPLAY_COPY.regularFeeDescription} applies. Taxes:{" "}
                     {WAITLIST_DISPLAY_COPY.gstDescription}.
                   </p>
@@ -361,8 +361,7 @@ export default function WaitlistRegistrationForm() {
                 <p className="text-body leading-relaxed text-muted-foreground">
                   Registration closed after the eligibility cutoff of{" "}
                   {WAITLIST_DISPLAY_COPY.cutoffDateTimeIst}. Watch for Doot launch
-                  updates ahead of {WAITLIST_DISPLAY_COPY.launchDate} (
-                  {WAITLIST_DISPLAY_COPY.launchDateTimeIst}).
+                  updates ahead of {WAITLIST_DISPLAY_COPY.launchDate}.
                 </p>
               </>
             )}

@@ -107,13 +107,21 @@ describe("Public waitlist route", () => {
   it("exports accurate page metadata and Open Graph/Twitter tags", () => {
     expect(metadata.title).toBe("Join the Waitlist | Doot");
     expect(metadata.description).toContain("January 13, 2027");
-    expect(metadata.description).toContain("January 13, 2027, 00:00:00 IST");
+    expect(metadata.description).not.toContain("January 13, 2027, 00:00:00 IST");
+    expect(metadata.description).not.toContain("23:59:59 IST");
     expect(metadata.description).not.toContain(".000");
-    expect(metadata.description).toContain("5% platform fee");
+    expect(metadata.description).toContain(
+      "Save 50% on platform fees — pay 5% instead of 10% for your first three months!",
+    );
+    expect(metadata.description).toContain(
+      "This exclusive introductory offer gives you a 5% platform fee during the promotional period.",
+    );
+    expect(metadata.description).not.toContain("5% OFF platform fees");
+    expect(metadata.description).not.toContain("5% discount on the platform fees");
     expect(metadata.description).toContain(
       "January 13, 2027 through April 12, 2027 inclusive",
     );
-    expect(metadata.description).toContain("January 12, 2027, 23:59:59 IST");
+    expect(metadata.description).toContain("January 12, 2027");
 
     const openGraph = metadata.openGraph as {
       title?: string;
@@ -122,7 +130,9 @@ describe("Public waitlist route", () => {
       siteName?: string;
     };
     expect(openGraph.title).toContain("January 13, 2027");
-    expect(openGraph.description).toContain("5% platform fee");
+    expect(openGraph.description).toContain(
+      "Save 50% on platform fees — pay 5% instead of 10% for your first three months!",
+    );
     expect(openGraph.type).toBe("website");
     expect(openGraph.siteName).toBe("Doot");
 
@@ -133,7 +143,9 @@ describe("Public waitlist route", () => {
     };
     expect(twitter.card).toBe("summary_large_image");
     expect(twitter.title).toContain("January 13, 2027");
-    expect(twitter.description).toContain("5% platform fee");
+    expect(twitter.description).toContain(
+      "Save 50% on platform fees — pay 5% instead of 10% for your first three months!",
+    );
   });
 
   it("renders the pre-launch launch hero, promotion panel, countdown, and registration form inside the public shell", async () => {
@@ -152,20 +164,27 @@ describe("Public waitlist route", () => {
     expect(text).toContain("Early waitlist registration");
     expect(text).toContain("Join the launch waitlist");
     expect(text).toContain("January 13, 2027");
-    expect(text).toContain("5% platform fee");
-    expect(text).toContain("Eligible waitlist members");
+    expect(text).toContain(
+      "Save 50% on platform fees — pay 5% instead of 10% for your first three months!",
+    );
+    expect(text).toContain(
+      "This exclusive introductory offer gives you a 5% platform fee during the promotional period.",
+    );
+    expect(text).not.toContain("5% OFF platform fees");
+    expect(text).not.toContain("5% discount on the platform fees");
+    expect(text).not.toContain("not a discount on the entire booking amount");
     expect(text).toContain("January 13, 2027 through April 12, 2027 inclusive");
-    expect(text).toContain("January 12, 2027, 23:59:59 IST");
+    expect(text).toContain("January 12, 2027");
     expect(text).toContain("does not automatically guarantee");
-    expect(text).toContain("not a discount on the entire booking amount");
+    expect(text).toContain("Eligibility is determined by Doot");
     expect(text).toContain("What happens next");
     expect(text).toContain("Reserve your place.");
     expect(text).toContain("Join the Doot launch waitlist");
     expect(text).not.toContain("January 13, 2027, 00:00:00.000 IST");
-    expect(text).not.toContain("00:00:00.000");
+    expect(text).not.toContain("00:00:00");
+    expect(text).not.toContain("23:59:59");
 
-    const heroCta = container.querySelector<HTMLAnchorElement>('a[href="#register"]');
-    expect(heroCta?.textContent).toContain("Reserve your place");
+    expect(container.querySelector('a[href="#register"]')).toBeNull();
     const promotion = container.querySelector("#launch-promotion");
     expect(promotion).toBeTruthy();
     expect(promotion?.textContent).toContain("Launching January 13, 2027");
@@ -193,9 +212,6 @@ describe("Public waitlist route", () => {
     expect(
       container.querySelector("#launch-promotion")?.parentElement?.className,
     ).toContain("home-card-enter");
-    expect(container.querySelector('a[href="#register"]')?.className).toContain(
-      "home-cta",
-    );
     expect(
       container.querySelector('[data-countdown-unit="seconds"]')?.className,
     ).toContain("home-countdown-digit");

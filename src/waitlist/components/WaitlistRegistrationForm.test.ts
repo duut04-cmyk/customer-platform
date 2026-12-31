@@ -181,6 +181,14 @@ describe("WaitlistRegistrationForm", () => {
     expect(container!.textContent).not.toContain("queued");
     expect(container!.textContent).toContain("jane.doe@example.com");
     expect(container!.textContent).toContain("Doot launches January 13, 2027.");
+    expect(container!.textContent).toContain(
+      "Save 50% on platform fees — pay 5% instead of 10% for your first three months!",
+    );
+    expect(container!.textContent).toContain(
+      "This exclusive introductory offer gives you a 5% platform fee during the promotional period.",
+    );
+    expect(container!.textContent).not.toContain("5% OFF platform fees");
+    expect(container!.textContent).not.toContain("5% discount on the platform fees");
     expect(container!.textContent).toContain("Doot determines eligibility");
     expect(container!.textContent).not.toContain("has been delivered");
     expect(container!.querySelector("section")?.getAttribute("data-email-status")).toBe(
@@ -283,8 +291,9 @@ describe("WaitlistRegistrationForm", () => {
 
     expect(container!.textContent).toContain("Waitlist registration is closed");
     expect(container!.textContent).toContain("January 12, 2027");
-    expect(container!.textContent).toContain("January 12, 2027, 23:59:59 IST");
-    expect(container!.textContent).toContain("January 13, 2027, 00:00:00 IST");
+    expect(container!.textContent).toContain("January 13, 2027");
+    expect(container!.textContent).not.toContain("23:59:59");
+    expect(container!.textContent).not.toContain("00:00:00");
     expect(container!.textContent).not.toContain(".000");
     expect(container!.querySelector("form")).toBeNull();
     expect(container!.querySelector('button[type="submit"]')).toBeNull();

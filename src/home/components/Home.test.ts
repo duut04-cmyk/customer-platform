@@ -138,16 +138,24 @@ describe("Customer Platform homepage launch states", () => {
     const text = container!.textContent ?? "";
     expect(text).toContain("DOOT — WAITLIST LAUNCH 2027");
     expect(text).toContain("We're launching January 13, 2027");
-    expect(text).toContain("5% platform fee");
-    expect(text).toContain("not a discount on the entire booking amount");
+    expect(text).toContain(
+      "Save 50% on platform fees — pay 5% instead of 10% for your first three months!",
+    );
+    expect(text).toContain(
+      "This exclusive introductory offer gives you a 5% platform fee during the promotional period.",
+    );
+    expect(text).not.toContain("5% OFF platform fees");
+    expect(text).not.toContain("5% discount on the platform fees");
+    expect(text).not.toContain("not a discount on the entire booking amount");
     expect(text).toContain("January 13, 2027 through April 12, 2027 inclusive IST");
-    expect(text).toContain("January 12, 2027, 23:59:59 IST");
+    expect(text).toContain("January 12, 2027");
     expect(text).toContain(
       "Joining the waitlist does not guarantee promotional eligibility.",
     );
     expect(text).toContain("Doot's backend determines eligibility");
     expect(text).not.toContain("January 13, 2027, 00:00:00.000 IST");
-    expect(text).not.toContain("00:00:00.000");
+    expect(text).not.toContain("00:00:00");
+    expect(text).not.toContain("23:59:59");
     expect(text).not.toContain("Log in");
     expect(text).not.toContain("Get started");
 
