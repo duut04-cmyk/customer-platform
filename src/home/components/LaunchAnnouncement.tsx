@@ -77,11 +77,10 @@ export default function LaunchAnnouncement({ remainingMs }: LaunchAnnouncementPr
             We&apos;re launching <span className="text-accent">{copy.launchDate}</span>.
           </p>
           <p className="mt-2 text-[0.69rem] leading-snug text-white/75 min-[360px]:text-[0.76rem] sm:mt-2.5 sm:text-small lg:max-w-md">
-            Get a{" "}
             <span className="font-semibold text-white">
-              {copy.promotionFeePercent}% platform fee
+              {copy.promotionOfferHeadline}
             </span>{" "}
-            on eligible bookings — not a discount on the entire booking amount.
+            {copy.promotionOfferDetail}
           </p>
         </div>
 

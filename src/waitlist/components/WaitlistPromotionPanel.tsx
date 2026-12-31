@@ -55,13 +55,10 @@ export default function WaitlistPromotionPanel({
           id="waitlist-promotion-heading"
           className="mt-2.5 text-[1.55rem] font-bold leading-[1.06] tracking-[-0.03em] text-white sm:text-[1.85rem] lg:text-[2rem]"
         >
-          <span className="text-accent">{copy.promotionFeePercent}% platform fee</span>{" "}
-          on eligible bookings
+          {copy.promotionOfferHeadline}
         </h2>
         <p className="mt-1.5 text-[0.8rem] leading-snug text-white/80 sm:text-small">
-          Eligible waitlist members receive a {copy.promotionFeePercent}% platform fee
-          during the promotion period. This is a platform fee — not a discount on the
-          entire booking amount.
+          {copy.promotionOfferDetail}
         </p>
 
         <div className="mt-3.5 sm:mt-4">

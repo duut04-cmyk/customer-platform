@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 
-/** Authoritative Waitlist Launch 2027 instant: January 13, 2027 00:00:00 IST. */
+/** Authoritative Waitlist Launch 2027 instant: January 13, 2027. */
 export const HOMEPAGE_LAUNCH_AT_ISO = "2027-01-13T00:00:00+05:30";
 export const HOMEPAGE_LAUNCH_AT_MS = Date.parse(HOMEPAGE_LAUNCH_AT_ISO);
 export const HOMEPAGE_LAUNCH_DATE_LABEL = "January 13, 2027";

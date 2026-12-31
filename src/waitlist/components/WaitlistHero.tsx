@@ -1,5 +1,3 @@
-import { ArrowRightIcon } from "@/home/components/icons";
-
 export default function WaitlistHero() {
   return (
     <div className="space-y-3 text-center lg:text-left">
@@ -26,16 +24,6 @@ export default function WaitlistHero() {
         Join the launch waitlist and get ready for a simpler way to send anything
         locally.
       </p>
-
-      <div className="home-enter home-enter-delay-2 flex justify-center pt-1 lg:justify-start">
-        <a
-          href="#register"
-          className="home-cta inline-flex h-11 w-full max-w-xs items-center justify-center gap-2 rounded-[12px] bg-accent px-6 text-small font-bold text-accent-foreground shadow-[0_10px_26px_-8px_rgba(255,107,10,0.55)] hover:bg-[var(--color-saffron-hover)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent sm:h-12 sm:w-auto sm:max-w-none sm:text-body"
-        >
-          Reserve your place
-          <ArrowRightIcon />
-        </a>
-      </div>
     </div>
   );
 }
